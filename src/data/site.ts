@@ -5,7 +5,7 @@ export const site = {
   title: 'LiiVon — C++ 开发者与系统构建者',
   role: 'C++ 开发者 · 系统与基础设施',
   description:
-    '李泽（LiiVon）的个人作品集与技术博客：构建 Linux 性能监控、ROS 2 自主移动机器人、机构运动学仿真内核与 AI 云存储，也记录底层系统、机器人与 AI 方向的实践。',
+    '李泽（LiiVon）的个人作品集与技术博客：构建 Linux 性能监控、ROS 2 自主移动机器人、机构运动学仿真内核、C++17 Reactor 网络框架、C++20 ORM 与 AI 云存储，也记录底层系统、机器人与 AI 方向的实践。',
   bio: '把底层系统做成能运行、能观测，也能讲清楚的东西。',
   intro:
     '我是李泽（LiiVon），专注于 C++、Linux 与系统软件。这里展示我真正构建过的项目，以及每一步背后的约束、取舍与实现。',
@@ -52,13 +52,17 @@ export const stack = [
   'Linux',
   'eBPF',
   'gRPC',
+  'epoll / WSPoll',
   'ROS 2',
   'Nav2',
   'Gazebo',
   'Eigen',
+  'Concepts / CRTP',
   'MySQL',
   'Redis',
   'FastDFS',
   'Docker',
   'Qt6',
+  'yaml-cpp',
+  'Prometheus',
 ] as const

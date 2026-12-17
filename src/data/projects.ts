@@ -162,6 +162,87 @@ export const projects: Project[] = [
     },
   },
   {
+    slug: 'miniorm',
+    name: 'MiniORM',
+    description:
+      '轻量级的 C++20 ORM 框架：用 concepts 与 CRTP 做实体映射，提供链式查询构建、RAII 连接池与事务，以及 MySQL 直连和内存型适配器。',
+    category: '数据访问',
+    highlights: ['C++20 concepts + CRTP 实体映射', '链式 QueryBuilder 与条件组合', 'RAII 连接池、事务与 MySQL 适配'],
+    tech: ['C++20', 'Concepts', 'CRTP', 'MySQL', 'CMake'],
+    year: '2026',
+    status: 'Maintained',
+    featured: true,
+    github: 'https://github.com/LiiVon/MiniORM',
+    detail: {
+      overview: [
+        'MiniORM 是一个轻量级、现代化的 C++20 对象关系映射框架，把查询构建、实体映射、连接管理、事务与数据库适配收进一套统一抽象。',
+        '使用时从 miniorm.hpp 的 MiniORM 门面进入，连接对象交给 EntityManager<T>；后者读取 EntityMetadata<T>，通过 QueryBuilder 生成 SQL，再由 IDatabaseConnection 与适配器执行并反序列化回实体。',
+      ],
+      architecture: [
+        'core：放置 concepts、traits、平台配置和字符串工具，用编译期约束筛掉不可映射类型，并统一 SQL 类型映射与转义。',
+        'entity：Entity<Derived> CRTP 基类、EntityModel 概念、字段标记与 EntityMetadata<T> 组成元数据层；EntityManager<T> 负责 save / remove / find / count / exists。',
+        'query：Condition 与字段表达式负责 AND / OR / NULL 等条件组合，QueryBuilder 提供 select / insert / update / delete 的链式接口、排序与分页。',
+        'connection 与 adapter：提供连接池、健康检查、重连、监控统计、作用域连接和事务 RAII；当前包含 MySQL 直连适配和便于测试的内存型回退实现。',
+      ],
+      technical: [
+        '现代 C++ 接口：通过 concepts 约束实体类型，用 CRTP 让实体获得统一接口，再以字段标记和 traits 把成员映射到列与 SQL 类型。',
+        '连接生命周期：连接池负责 acquire / release / cleanup / shutdown，封装层维护连接状态、健康检查与统计，作用域 Guard 在离开作用域时自动归还连接。',
+        '事务管理：Transaction 对象把 begin / commit / rollback 与对象生命周期绑定，未提交的异常路径可以自动回滚，减少手写错误处理。',
+        '可测试性：测试用 fake 结果集、语句和连接替代真实数据库，让 concepts、查询构建、实体映射和连接接口可以在无 MySQL 环境中运行；同时提供 MySQL 集成测试与 CMake / ctest 构建。',
+      ],
+      challenges: [
+        'C++ 没有语言级反射：字段元数据必须在宏、模板与类型特征之间做取舍。Meta 过多会变成黑箱，过少则让实体声明冗长；最终把映射集中在 EntityMetadata 与少量声明辅助中。',
+        '数据库值并不总能无损映射到 C++ 类型：NULL、数值宽度与字符串格式都需要在 traits 和反序列化阶段有明确定义，否则边界情况会藏到业务代码里。',
+        '连接池与事务涉及并发和异常路径：连接借出后若在异常中未归还，池会逐渐耗尽；通过 RAII Guard 与析构回滚，把资源释放从业务流程变成确定行为。',
+      ],
+      learned: [
+        'ORM 的核心不是拼接 SQL，而是在 C++ 类型系统与关系模型之间建立可检查、可解释的映射边界。',
+        'C++20 concepts 与 CRTP 能把一部分约定从运行时报错提前到编译期，同时保留轻量、零额外运行层的接口体验。',
+        '连接池和事务最适合用 RAII 表达：资源何时归还、异常时是否回滚，应该由对象生命周期而不是调用者的记忆保证。',
+      ],
+    },
+  },
+  {
+    slug: 'light-reactor',
+    name: 'Light Reactor',
+    description:
+      '面向高并发 TCP 服务的 C++17 Reactor 网络框架：主从 Reactor、epoll / WSPoll 跨平台适配、长度帧协议、定时器、异步日志、背压与优雅停机。',
+    category: '网络框架',
+    highlights: ['主从 Reactor · One Loop Per Thread', 'epoll / WSPoll 双平台', '长度帧、背压、指标与优雅停机'],
+    tech: ['C++17', 'Reactor', 'epoll / WSPoll', 'yaml-cpp', 'Prometheus'],
+    year: '2026',
+    status: 'Maintained',
+    featured: true,
+    github: 'https://github.com/LiiVon/Cpp--Reactor-Framework',
+    detail: {
+      overview: [
+        'Light Reactor 是一个面向高并发 TCP 服务的 C++17 Reactor 网络框架，当前支持 Windows 与 Linux 双平台，并以 EchoServer 作为可运行基线和压测入口。',
+        '框架同时覆盖网络事件、连接生命周期和工程化能力：主从 Reactor、Socket 抽象、长度帧编解码、可取消定时器、异步日志、配置重载、线程池、背压、Prometheus 指标与优雅退出。',
+      ],
+      architecture: [
+        '事件核心：EventLoop 采用 One Loop Per Thread，内含任务队列与定时任务队列；Poller 工厂在 Linux 创建 EpollPoller、Windows 创建 WSPollPoller，Channel 负责 fd 事件注册和回调分发。',
+        '连接与服务：Socket / SocketUtils 封装平台生命周期与非阻塞语义，Acceptor 负责监听接入，TcpConnection 管理单连接状态机与收发缓冲，TcpServer 负责连接接入、分发和空闲连接回收。',
+        '协议与增强能力：内置 4 字节网络字节序长度头，处理 TCP 半包与粘包；支持 PING/PONG 心跳、RunAfter / RunAt / RunEvery / Cancel 定时器、ThreadPool 业务派发和 YAML 配置变更回调。',
+        '可观测与稳定性：Logger 提供控制台、普通文件、错误文件等多输出器；发送缓冲超过高水位触发背压日志；周期输出连接统计与 Prometheus 文本指标，优雅停机时先停止接入并在超时后关闭剩余连接。',
+      ],
+      technical: [
+        '主从 Reactor：主循环只负责 accept 新连接，子循环线程处理各自连接上的 IO 事件与业务回调，通过任务队列跨线程投递，避免单线程承担全部连接事件。',
+        '长度帧协议：帧头为 4 字节网络字节序 payload 长度，解码器在缓冲中处理拆包、粘包和非法长度；脚本 lf_client.py 与 fault_injection.py 可验证正常帧和异常流量。',
+        '背压与退出：默认发送高水位 256KB，慢连接会触发回调与日志；收到退出信号后先停止接收、刷新在途发送并关闭活动连接，超过 5 秒再强制收尾。',
+        '工程化验证：Linux + Windows GitHub Actions CI 覆盖构建与测试，Python echo_bench 统计 QPS、Avg、P50、P95、P99，tests 覆盖定时器、长度帧和连接生命周期，故障注入覆盖半包中断、超大帧和心跳链路。',
+      ],
+      challenges: [
+        'Linux 与 Windows 的 IO 多路复用和连接语义不同：epoll 与 WSPoll 的差异被收进 Poller 实现，非阻塞 connect 的成功 / 进行中判定也在平台封装中对齐，上层连接代码只面对统一接口。',
+        '跨线程退出最容易出现悬空回调或任务无法收束：EventLoop 析构、ThreadPool 关闭和任务提交使用同步保护，并让定时器支持取消与动态 poll 超时。',
+        '服务端面对慢客户端时不能无限堆积发送缓冲：通过高水位回调暴露背压，再配合空闲连接回收和定时统计，把异常连接对内存与线程的影响限制在可控范围内。',
+      ],
+      learned: [
+        'Reactor 的难点不在 poll 调用，而在所有权与线程边界：EventLoop、Channel、TcpConnection 的创建、注销和销毁顺序必须明确。',
+        '一个网络框架是否可信，取决于异常流量和退出路径：半包、粘包、超大帧、慢连接、心跳和优雅停机都应该有可重复的验证方式。',
+        '跨平台并非把所有分支堆进业务层，而是把平台差异限制在最小抽象中，再用 CI 在 Linux 与 Windows 同时回归。',
+      ],
+    },
+  },  {
     slug: 'ai-cloud-storage',
     name: 'AI Cloud Storage',
     description:
