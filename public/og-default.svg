@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f3f6f2"/>
+  <g stroke="#132019" stroke-opacity=".07">
+    <path d="M300 0v630M600 0v630M900 0v630M0 210h1200M0 420h1200"/>
+  </g>
+  <rect x="72" y="64" width="54" height="54" rx="14" fill="#132019"/>
+  <text x="99" y="100" text-anchor="middle" fill="#f3f6f2" font-family="monospace" font-size="22" font-weight="700">L/</text>
+  <text x="144" y="100" fill="#132019" font-family="Arial, sans-serif" font-size="27" font-weight="700">LiiVon</text>
+  <text x="72" y="244" fill="#132019" font-family="Georgia, serif" font-size="82" font-weight="600">把底层系统做得</text>
+  <text x="72" y="346" fill="#1d6848" font-family="Georgia, serif" font-size="82" font-style="italic">看得见，跑得稳。</text>
+  <text x="76" y="418" fill="#4b5a51" font-family="Arial, sans-serif" font-size="27">C++ · Linux · Systems · Robotics · AI</text>
+  <g transform="translate(760 150)">
+    <rect width="368" height="330" rx="22" fill="#fbfdfa" stroke="#cbd6cd" stroke-width="2"/>
+    <rect x="88" y="46" width="192" height="82" rx="14" fill="#e9eee9" stroke="#1d6848" stroke-width="2"/>
+    <text x="184" y="81" text-anchor="middle" fill="#132019" font-family="monospace" font-size="20" font-weight="700">kernel module</text>
+    <text x="184" y="106" text-anchor="middle" fill="#65746a" font-family="monospace" font-size="14">mmap ring buffer</text>
+    <path d="M184 128v48M184 176H98v44M184 176h86v44" fill="none" stroke="#1d6848" stroke-width="3" stroke-dasharray="7 8" stroke-linecap="round"/>
+    <rect x="28" y="220" width="140" height="64" rx="12" fill="#e9eee9" stroke="#cbd6cd" stroke-width="2"/>
+    <text x="98" y="247" text-anchor="middle" fill="#132019" font-family="monospace" font-size="16" font-weight="700">eBPF TC</text>
+    <text x="98" y="268" text-anchor="middle" fill="#65746a" font-family="monospace" font-size="12">NIC traffic</text>
+    <rect x="198" y="220" width="142" height="64" rx="12" fill="#e9eee9" stroke="#cbd6cd" stroke-width="2"/>
+    <text x="269" y="247" text-anchor="middle" fill="#132019" font-family="monospace" font-size="16" font-weight="700">Collector</text>
+    <text x="269" y="268" text-anchor="middle" fill="#65746a" font-family="monospace" font-size="12">gRPC stream</text>
+  </g>
+  <text x="72" y="568" fill="#65746a" font-family="monospace" font-size="18">liivon.github.io</text>
+  <text x="1128" y="568" text-anchor="end" fill="#1d6848" font-family="monospace" font-size="18">portfolio + field notes</text>
+</svg>

@@ -6,15 +6,10 @@ interface Props {
 const { label } = Astro.props
 ---
 
-<h2 class="label">{label}</h2>
+<p class="eyebrow">{label}</p>
 
 <style>
-  .label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-eyebrow);
-    font-weight: var(--fw-regular);
-    letter-spacing: var(--ls-wide);
-    text-transform: uppercase;
-    color: var(--c-text-tertiary);
+  .eyebrow {
+    margin-bottom: var(--space-4);
   }
 </style>

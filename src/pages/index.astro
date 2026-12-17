@@ -1,118 +1,943 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
-import SectionLabel from '../components/SectionLabel.astro'
-import ProjectRow from '../components/ProjectRow.astro'
-import WritingRow from '../components/WritingRow.astro'
-import { exploring, focus, site } from '../data/site'
-import { featuredProjects } from '../data/projects'
-import { latestWriting } from '../data/writing'
+import ProjectVisual from '../components/ProjectVisual.astro'
+import { exploring, focus, site, stack, workingPrinciples } from '../data/site'
+import { sortedProjects } from '../data/projects'
 
-const recentWriting = await latestWriting(3)
+const lead = sortedProjects[0]
+const moreProjects = sortedProjects.slice(1)
+const currentYear = new Date().getFullYear()
 ---
 
-<BaseLayout title={site.title}>
-  <div class="wrap">
-    {/* ---------- Hero ---------- */}
-    <section class="home-col hero">
-      <h1 class="hero-name">{site.name}</h1>
-      <p class="hero-bio">{site.bio}</p>
-      <p class="hero-focus tnum">{focus.join(' · ')}</p>
-      <p class="hero-links">
-        <a class="link" href={`mailto:${site.email}`}>Email</a>
-        <a class="link" href={site.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-      </p>
-    </section>
+<BaseLayout>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker">
+          <span class="signal-dot" aria-hidden="true"></span>
+          {site.personName} · {site.role}
+        </p>
+        <h1 class="hero-title">
+          把底层系统做得
+          <span>看得见，跑得稳。</span>
+        </h1>
+        <p class="hero-intro">{site.intro}</p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="#work">
+            查看精选作品
+            <svg width="15" height="10" viewBox="0 0 15 10" fill="none" aria-hidden="true">
+              <path d="M1 5h12M9.2 1.2 13 5 9.2 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+          <a class="btn" href="/blog">阅读博客</a>
+        </div>
+      </div>
 
-    {/* ---------- Selected projects ---------- */}
-    <section class="section">
-      <SectionLabel label="Selected projects" />
-      <ul class="list">
-        {featuredProjects.map((project) => <ProjectRow project={project} />)}
-      </ul>
-    </section>
+      <aside class="bench-card" aria-label="当前工作状态">
+        <div class="bench-top">
+          <span>workbench / {currentYear}</span>
+          <span class="bench-live"><span></span>active</span>
+        </div>
 
-    {/* ---------- Latest writing ---------- */}
-    <section class="section">
-      <SectionLabel label="Latest writing" />
-      <ul class="list">
-        {recentWriting.map((item) => <WritingRow item={item} />)}
-      </ul>
-    </section>
+        <div class="bench-current">
+          <span class="bench-label">正在构建</span>
+          <a href={`/projects/${lead.slug}`}>{site.currentProject}</a>
+          <p>内核采样、零拷贝环形缓冲与分布式监控链路。</p>
+        </div>
 
-    {/* ---------- Currently exploring ---------- */}
-    <section class="section">
-      <SectionLabel label="Currently exploring" />
-      <ul class="chips">
-        {exploring.map((topic) => <li class="chip">{topic}</li>)}
+        <dl class="bench-list">
+          <div>
+            <dt>方向</dt>
+            <dd>{focus.slice(0, 4).join(' / ')}</dd>
+          </div>
+          <div>
+            <dt>最近关注</dt>
+            <dd>{exploring.slice(0, 3).join(' / ')}</dd>
+          </div>
+          <div>
+            <dt>联系</dt>
+            <dd><a href={`mailto:${site.email}`}>{site.email}</a></dd>
+          </div>
+        </dl>
+
+        <div class="bench-corner bench-corner--tl" aria-hidden="true"></div>
+        <div class="bench-corner bench-corner--br" aria-hidden="true"></div>
+      </aside>
+    </div>
+
+    <div class="wrap focus-wrap">
+      <ul class="focus-rail" aria-label="技术方向">
+        {focus.map((item, i) => (
+          <li>
+            <span class="tnum">{String(i + 1).padStart(2, '0')}</span>
+            {item}
+          </li>
+        ))}
       </ul>
-    </section>
-  </div>
+    </div>
+  </section>
+
+  <section id="work" class="section work">
+    <div class="wrap">
+      <header class="work-head">
+        <div>
+          <p class="eyebrow">精选作品 / Selected work</p>
+          <h2 class="section-heading">从内核到界面，<br />把整条链路走完。</h2>
+        </div>
+        <div class="work-head-side">
+          <p class="section-lede">
+            每个项目都从具体约束出发：怎样少拷贝一次、怎样不阻塞事件循环、怎样让删除比写入更安全。
+          </p>
+          <a class="arrow-link" href="/projects">
+            浏览项目索引
+            <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
+              <path d="M1 5h13M9.6 1.2 14 5l-4.4 3.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+        </div>
+      </header>
+
+      <article class="lead-project">
+        <a class="lead-visual" href={`/projects/${lead.slug}`} aria-label={`查看 ${lead.name} 项目详情`}>
+          <ProjectVisual slug={lead.slug} label={`${lead.name} 架构示意图`} />
+        </a>
+
+        <div class="lead-copy">
+          <div class="project-meta">
+            <span class="meta-accent">Featured project</span>
+            <span>{lead.category}</span>
+            <span>{lead.year}</span>
+            <span>{lead.status}</span>
+          </div>
+
+          <h3><a href={`/projects/${lead.slug}`}>{lead.name}</a></h3>
+          <p class="lead-desc">{lead.description}</p>
+
+          <ul class="highlight-list">
+            {lead.highlights.map((item) => <li>{item}</li>)}
+          </ul>
+
+          <div class="tech-row">
+            {lead.tech.map((item) => <span class="chip">{item}</span>)}
+          </div>
+
+          <div class="lead-actions">
+            <a class="btn btn--primary" href={`/projects/${lead.slug}`}>
+              阅读项目案例
+              <svg width="15" height="10" viewBox="0 0 15 10" fill="none" aria-hidden="true">
+                <path d="M1 5h12M9.2 1.2 13 5 9.2 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </a>
+            {lead.github && (
+              <a class="btn" href={lead.github} target="_blank" rel="noopener noreferrer">GitHub 源码</a>
+            )}
+          </div>
+        </div>
+      </article>
+
+      <div class="project-grid">
+        {
+          moreProjects.map((project, i) => {
+            const wide = i === moreProjects.length - 1 && moreProjects.length % 2 === 1
+            return (
+              <article class:list={['project-card', { 'project-card--wide': wide }]}>
+                <a class="card-visual" href={`/projects/${project.slug}`} aria-label={`查看 ${project.name} 项目详情`}>
+                  <ProjectVisual slug={project.slug} label={`${project.name} 架构示意图`} />
+                </a>
+                <div class="card-copy">
+                  <div class="project-meta">
+                    <span>{project.category}</span>
+                    <span>{project.year}</span>
+                    <span>{project.status}</span>
+                  </div>
+                  <h3><a href={`/projects/${project.slug}`}>{project.name}</a></h3>
+                  <p class="card-desc">{project.description}</p>
+                  <ul class="card-highlights">
+                    {project.highlights.map((item) => <li>{item}</li>)}
+                  </ul>
+                  <div class="card-foot">
+                    <div class="tech-row">
+                      {project.tech.map((item) => <span class="chip">{item}</span>)}
+                    </div>
+                    <a class="case-link" href={`/projects/${project.slug}`} aria-label={`阅读 ${project.name} 项目案例`}>
+                      <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
+                        <path d="M1 5h13M9.6 1.2 14 5l-4.4 3.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            )
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="section about">
+    <div class="wrap about-grid">
+      <div class="about-copy">
+        <p class="eyebrow">工作方式 / How I work</p>
+        <h2 class="section-heading">不只写代码，<br />也负责把问题想清楚。</h2>
+        <p class="section-lede">
+          {site.bio} 我习惯先从数据怎么流动、边界在哪里开始，再决定抽象长什么样。
+        </p>
+
+        <div class="stack-block">
+          <p class="mini-label">常用工具</p>
+          <ul class="stack-list">
+            {stack.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div class="principles">
+        {
+          workingPrinciples.map((principle) => (
+            <article class="principle">
+              <span class="principle-mark" aria-hidden="true"></span>
+              <div>
+                <h3>{principle.title}</h3>
+                <p>{principle.body}</p>
+              </div>
+            </article>
+          ))
+        }
+        <div class="exploring-block">
+          <p class="mini-label">正在探索</p>
+          <ul class="exploring-list">
+            {exploring.map((item) => <li class="chip">{item}</li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact-section">
+    <div class="wrap">
+      <div class="contact-panel">
+        <div>
+          <p class="contact-kicker">Open to thoughtful conversations</p>
+          <h2>有值得一起拆解的系统问题？</h2>
+        </div>
+        <div class="contact-actions">
+          <a class="btn btn--light" href={`mailto:${site.email}`}>
+            发一封邮件
+            <svg width="15" height="10" viewBox="0 0 15 10" fill="none" aria-hidden="true">
+              <path d="M1 5h12M9.2 1.2 13 5 9.2 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+          <a class="contact-link" href="/blog">也可以先读读博客</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </BaseLayout>
 
 <style>
   .hero {
-    padding-top: clamp(40px, 7vw, 56px);
+    position: relative;
+    overflow: hidden;
+    padding-top: clamp(56px, 8vw, 104px);
+    border-bottom: 1px solid var(--c-border);
+    background:
+      linear-gradient(90deg, transparent 0, transparent calc(100% - 1px), var(--c-grid) calc(100% - 1px)),
+      var(--c-bg);
+    background-size: 25% 100%;
   }
 
-  .hero-name {
-    font-size: var(--fs-display);
-    font-weight: var(--fw-medium);
-    letter-spacing: var(--ls-display);
-    line-height: var(--lh-tight);
+  .hero::after {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(180deg, transparent 30%, var(--c-bg) 100%);
+    content: '';
+    pointer-events: none;
   }
 
-  .hero-bio {
-    margin-top: var(--space-4);
-    max-width: 480px;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
+  .hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(330px, 0.75fr);
+    align-items: end;
+    gap: clamp(40px, 7vw, 96px);
+  }
+
+  .hero-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-eyebrow);
+    letter-spacing: 0.03em;
     color: var(--c-text-secondary);
   }
 
-  .hero-focus {
-    margin-top: var(--space-4);
+  .signal-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c-signal);
+    box-shadow: 0 0 0 5px var(--c-signal-soft);
+  }
+
+  .hero-title {
+    max-width: 880px;
+    margin-top: var(--space-5);
+    font-family: var(--font-serif);
+    font-size: clamp(50px, 7.4vw, 96px);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+  }
+
+  .hero-title span {
+    display: block;
+    color: var(--c-signal);
+    font-style: italic;
+    font-weight: 430;
+  }
+
+  .hero-intro {
+    max-width: 62ch;
+    margin-top: var(--space-6);
+    font-size: clamp(17px, 1.5vw, 20px);
+    line-height: 1.7;
+    color: var(--c-text-secondary);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .bench-card {
+    position: relative;
+    padding: 22px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-md);
+    background: var(--c-surface-raised);
+    box-shadow: 0 30px 70px -48px var(--c-shadow);
+  }
+
+  .bench-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--c-border-subtle);
     font-family: var(--font-mono);
-    font-size: var(--fs-meta);
+    font-size: 10px;
+    letter-spacing: 0.04em;
     color: var(--c-text-tertiary);
   }
 
-  .hero-links {
-    display: flex;
-    gap: var(--space-5);
-    margin-top: var(--space-6);
-    font-size: var(--fs-small);
+  .bench-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--c-signal);
   }
 
-  .section {
-    margin-top: var(--section-gap);
+  .bench-live span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
 
-  /* Section head (eyebrow) and its first hairline share the column width. */
-  .section :global(h2) {
-    margin-bottom: var(--space-4);
+  .bench-current {
+    padding-block: 24px;
   }
 
-  .list {
-    border-top: 1px solid var(--c-border);
+  .bench-label,
+  .mini-label {
+    display: block;
+    margin-bottom: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--c-text-tertiary);
   }
 
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+  .bench-current a {
+    display: inline-block;
+    font-family: var(--font-serif);
+    font-size: 25px;
+    font-weight: 560;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    transition: color var(--dur) var(--ease);
   }
 
-  .chip {
-    padding: 4px 10px;
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-sm);
-    font-size: var(--fs-meta);
+  .bench-current a:hover {
+    color: var(--c-signal);
+  }
+
+  .bench-current p {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.6;
     color: var(--c-text-secondary);
   }
 
-  @media (max-width: 768px) {
-    .hero-links {
-      gap: var(--space-4);
+  .bench-list {
+    border-top: 1px solid var(--c-border-subtle);
+  }
+
+  .bench-list div {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 12px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--c-border-subtle);
+    font-size: 12px;
+  }
+
+  .bench-list dt {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--c-text-tertiary);
+  }
+
+  .bench-list dd {
+    color: var(--c-text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .bench-list a:hover {
+    color: var(--c-signal);
+  }
+
+  .bench-corner {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--c-signal);
+    border-style: solid;
+  }
+
+  .bench-corner--tl {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+    border-top-left-radius: var(--radius-md);
+  }
+
+  .bench-corner--br {
+    right: -1px;
+    bottom: -1px;
+    border-width: 0 2px 2px 0;
+    border-bottom-right-radius: var(--radius-md);
+  }
+
+  .focus-wrap {
+    position: relative;
+    z-index: 1;
+    margin-top: clamp(52px, 7vw, 88px);
+  }
+
+  .focus-rail {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--c-border);
+  }
+
+  .focus-rail li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 14px 18px 0;
+    border-right: 1px solid var(--c-border-subtle);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--c-text-secondary);
+  }
+
+  .focus-rail li:last-child {
+    border-right: 0;
+  }
+
+  .focus-rail span {
+    font-size: 10px;
+    color: var(--c-signal);
+  }
+
+  .work-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 48px;
+  }
+
+  .work-head-side {
+    max-width: 430px;
+  }
+
+  .arrow-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: var(--space-5);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
+    color: var(--c-text);
+    transition: color var(--dur) var(--ease);
+  }
+
+  .arrow-link svg {
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .arrow-link:hover {
+    color: var(--c-signal);
+  }
+
+  .arrow-link:hover svg {
+    transform: translateX(4px);
+  }
+
+  .lead-project {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(340px, 0.82fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+    margin-top: var(--space-7);
+    padding-top: var(--space-7);
+    border-top: 1px solid var(--c-border);
+  }
+
+  .lead-visual {
+    display: block;
+    transition: transform 400ms var(--ease);
+  }
+
+  .lead-visual:hover {
+    transform: translateY(-4px);
+  }
+
+  .project-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--c-text-tertiary);
+  }
+
+  .project-meta > span + span::before {
+    margin-right: 12px;
+    color: var(--c-border);
+    content: '/';
+  }
+
+  .project-meta .meta-accent {
+    color: var(--c-signal);
+  }
+
+  .project-meta .meta-accent::before,
+  .project-meta .meta-accent + span::before {
+    display: none;
+  }
+
+  .lead-copy h3 {
+    margin-top: var(--space-4);
+    font-family: var(--font-serif);
+    font-size: clamp(34px, 4vw, 50px);
+    font-weight: 540;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+
+  .lead-copy h3 a,
+  .project-card h3 a {
+    transition: color var(--dur) var(--ease);
+  }
+
+  .lead-copy h3 a:hover,
+  .project-card h3 a:hover {
+    color: var(--c-signal);
+  }
+
+  .lead-desc {
+    margin-top: var(--space-4);
+    font-size: var(--fs-body);
+    line-height: 1.7;
+    color: var(--c-text-secondary);
+  }
+
+  .highlight-list {
+    display: grid;
+    gap: 10px;
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--c-border-subtle);
+  }
+
+  .highlight-list li,
+  .card-highlights li {
+    position: relative;
+    padding-left: 18px;
+    font-size: var(--fs-small);
+    color: var(--c-text);
+  }
+
+  .highlight-list li::before,
+  .card-highlights li::before {
+    position: absolute;
+    top: 0.72em;
+    left: 0;
+    width: 7px;
+    height: 1px;
+    background: var(--c-signal);
+    content: '';
+  }
+
+  .tech-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .lead-copy .tech-row {
+    margin-top: var(--space-5);
+  }
+
+  .lead-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(28px, 4vw, 56px) clamp(24px, 3.5vw, 44px);
+    margin-top: clamp(64px, 9vw, 112px);
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .project-card--wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(28px, 5vw, 64px);
+    align-items: center;
+    padding-top: clamp(32px, 5vw, 56px);
+    border-top: 1px solid var(--c-border);
+  }
+
+  .card-visual {
+    display: block;
+    transition: transform 400ms var(--ease);
+  }
+
+  .card-visual:hover {
+    transform: translateY(-4px);
+  }
+
+  .card-copy {
+    padding-top: var(--space-5);
+  }
+
+  .project-card--wide .card-copy {
+    padding-top: 0;
+  }
+
+  .project-card h3 {
+    margin-top: var(--space-3);
+    font-family: var(--font-serif);
+    font-size: clamp(27px, 2.8vw, 36px);
+    font-weight: 560;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+  }
+
+  .card-desc {
+    margin-top: var(--space-3);
+    font-size: var(--fs-small);
+    line-height: 1.7;
+    color: var(--c-text-secondary);
+  }
+
+  .card-highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: var(--space-4);
+  }
+
+  .card-highlights li {
+    font-size: 13px;
+  }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--c-border-subtle);
+  }
+
+  .case-link {
+    display: grid;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid var(--c-border);
+    border-radius: 50%;
+    color: var(--c-text-secondary);
+    transition:
+      color var(--dur) var(--ease),
+      background var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
+  }
+
+  .case-link:hover {
+    border-color: var(--c-signal);
+    background: var(--c-signal);
+    color: var(--c-on-signal);
+  }
+
+  .about {
+    padding-block: var(--section-gap);
+    margin-top: var(--section-gap);
+    border-block: 1px solid var(--c-border);
+    background: var(--c-surface);
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(48px, 9vw, 120px);
+  }
+
+  .about-copy .section-lede {
+    max-width: 48ch;
+  }
+
+  .stack-block {
+    margin-top: var(--space-7);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--c-border);
+  }
+
+  .stack-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--c-text-secondary);
+  }
+
+  .stack-list li {
+    display: flex;
+    align-items: center;
+  }
+
+  .stack-list li:not(:last-child)::after {
+    width: 3px;
+    height: 3px;
+    margin-inline: 10px;
+    border-radius: 50%;
+    background: var(--c-border);
+    content: '';
+  }
+
+  .principles {
+    border-top: 1px solid var(--c-border);
+  }
+
+  .principle {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .principle-mark {
+    width: 8px;
+    height: 8px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--c-signal);
+    box-shadow: 0 0 0 5px var(--c-signal-soft);
+  }
+
+  .principle h3 {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 560;
+    letter-spacing: -0.02em;
+  }
+
+  .principle p {
+    max-width: 52ch;
+    margin-top: 8px;
+    font-size: var(--fs-small);
+    line-height: 1.7;
+    color: var(--c-text-secondary);
+  }
+
+  .exploring-block {
+    padding-top: var(--space-6);
+  }
+
+  .exploring-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .contact-section {
+    padding-top: var(--section-gap);
+  }
+
+  .contact-panel {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-7);
+    padding: clamp(32px, 6vw, 72px);
+    border-radius: var(--radius-lg);
+    background: var(--c-inverse-bg);
+    color: var(--c-inverse-text);
+  }
+
+  .contact-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: color-mix(in srgb, var(--c-inverse-text) 62%, transparent);
+  }
+
+  .contact-panel h2 {
+    max-width: 14ch;
+    margin-top: var(--space-4);
+    font-family: var(--font-serif);
+    font-size: clamp(34px, 5vw, 64px);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-4);
+    flex: none;
+  }
+
+  .btn--light {
+    border-color: var(--c-inverse-text);
+    background: var(--c-inverse-text);
+    color: var(--c-inverse-bg);
+  }
+
+  .btn--light:hover {
+    border-color: var(--c-signal);
+    background: var(--c-signal);
+    color: var(--c-on-signal);
+  }
+
+  .contact-link {
+    font-size: var(--fs-small);
+    color: color-mix(in srgb, var(--c-inverse-text) 72%, transparent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--c-inverse-text) 30%, transparent);
+    text-underline-offset: 4px;
+  }
+
+  .contact-link:hover {
+    color: var(--c-inverse-text);
+  }
+
+  @media (max-width: 960px) {
+    .hero-grid,
+    .about-grid,
+    .lead-project {
+      grid-template-columns: 1fr;
+    }
+
+    .bench-card {
+      max-width: 620px;
+    }
+
+    .lead-project {
+      align-items: start;
+    }
+
+    .lead-copy {
+      max-width: 680px;
+    }
+
+    .work-head {
+      align-items: start;
+      flex-direction: column;
+      gap: var(--space-5);
+    }
+
+    .project-card--wide {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .hero {
+      background-size: 50% 100%;
+    }
+
+    .hero-title {
+      font-size: clamp(46px, 14vw, 68px);
+    }
+
+    .focus-rail {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .focus-rail li {
+      border-bottom: 1px solid var(--c-border-subtle);
+    }
+
+    .focus-rail li:nth-child(2n) {
+      border-right: 0;
+    }
+
+    .focus-rail li:last-child {
+      border-bottom: 0;
+    }
+
+    .project-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .project-card--wide {
+      grid-column: auto;
+    }
+
+    .contact-panel {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .contact-actions {
+      align-items: flex-start;
     }
   }
 </style>

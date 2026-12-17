@@ -1,136 +1,670 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
-import WritingRow from '../../components/WritingRow.astro'
-import BackLink from '../../components/BackLink.astro'
-import { groupBySeries } from '../../data/writing'
+import { allWriting, groupBySeries } from '../../data/writing'
 
-/* One query feeds the whole page: series blocks (folder groups) plus a
-   standalone "Notes" block for posts that opt out of any series. */
-const { series, standalone } = await groupBySeries()
-const totalCount =
-  series.reduce((n, s) => n + s.posts.length, 0) + standalone.length
+const posts = await allWriting()
+const { series } = await groupBySeries()
+const categories = [...new Set(posts.map((post) => post.category))]
+const totalCount = posts.length
 ---
 
 <BaseLayout
-  title="Blog"
-  description="Writing about C++, systems, robotics, AI and things I am learning."
+  title="博客"
+  description="李泽（LiiVon）的技术博客：记录 C++、Linux、系统软件、机器人与 AI 方向的实现细节、架构取舍和学习笔记。"
 >
-  <div class="wrap">
-    <header class="page-head">
-      <BackLink href="/" label="LiiVon" />
-      <h1 class="page-title">Blog</h1>
-      <p class="page-lede">
-        Writing about C++, systems, robotics, AI and things I am learning.
-      </p>
-    </header>
+  <header class="blog-intro">
+    <div class="wrap intro-grid">
+      <div>
+        <p class="eyebrow">博客 / Field notes</p>
+        <h1 class="page-title">把实现过程，<br />写成可以复用的笔记。</h1>
+      </div>
+      <div class="intro-side">
+        <p class="page-lede">
+          这里不追热点，只写真正做过、踩过坑、后来想明白的东西：从 CMake 的目标图，到内核、网络与存储系统的关键取舍。
+        </p>
+        <div class="intro-links">
+          <a class="btn" href="/rss.xml">
+            RSS 订阅
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM2.5 7.5A6 6 0 0 1 8.5 13.5M2.5 3.5A10 10 0 0 1 12.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+            </svg>
+          </a>
+          <span class="post-total tnum">{totalCount} 篇文章</span>
+        </div>
+      </div>
+    </div>
+  </header>
 
-    {
-      series.map((s) => (
-        <section class="series-group">
-          <div class="group-head">
-            <div class="group-titles">
-              <a class="group-title link" href={`/blog/series/${s.slug}`}>
-                {s.title}
+  <section class="wrap explorer" aria-label="文章列表">
+    <aside class="filter-rail" aria-label="筛选文章">
+      <form class="search-form" role="search" onsubmit="return false">
+        <label for="blog-search">搜索文章</label>
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"></circle>
+            <path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+          </svg>
+          <input id="blog-search" type="search" placeholder="标题、主题或标签" autocomplete="off" />
+        </div>
+      </form>
+
+      <fieldset class="filter-group">
+        <legend>主题</legend>
+        <div class="filter-buttons">
+          <button class="filter-btn is-active" type="button" data-category="all" aria-pressed="true">
+            全部
+          </button>
+          {categories.map((category) => (
+            <button class="filter-btn" type="button" data-category={category} aria-pressed="false">
+              {category}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="rail-note">
+        <p>每篇文章都会持续修订，修正错误，也补充后来验证过的结论。</p>
+      </div>
+    </aside>
+
+    <div class="post-area">
+      <div class="results-head">
+        <p id="results-status" class="tnum" role="status" aria-live="polite">显示全部 {totalCount} 篇文章</p>
+        <button id="clear-filters" class="clear-btn" type="button" hidden>清除筛选</button>
+      </div>
+
+      {
+        series.length > 0 && (
+          <div class="series-strip">
+            {series.map((item) => (
+              <a class="series-card" href={`/blog/series/${item.slug}`}>
+                <span class="series-count tnum">{item.posts.length} 篇系列文章</span>
+                <strong>{item.title}</strong>
+                <span>{item.description}</span>
               </a>
-              <p class="group-desc">{s.description}</p>
-            </div>
-            <a
-              class="group-count tnum link"
-              href={`/blog/series/${s.slug}`}
+            ))}
+          </div>
+        )
+      }
+
+      <ol id="post-list" class="post-list">
+        {
+          posts.map((post, index) => (
+            <li
+              class:list={['post-item', { 'is-featured': index === 0 }]}
+              data-post
+              data-category={post.category}
+              data-search={`${post.title} ${post.description} ${post.category} ${post.tags.join(' ')}`.toLowerCase()}
             >
-              {s.posts.length} parts
-            </a>
-          </div>
-          <ol class="list">
-            {s.posts.map((post) => (
-              <WritingRow item={post} showDescription />
-            ))}
-          </ol>
-        </section>
-      ))
-    }
+              <article>
+                <div class="post-meta">
+                  <time datetime={post.date.replaceAll('.', '-')}>{post.date}</time>
+                  <span>{post.category}</span>
+                  <span>{post.readingTime}</span>
+                </div>
 
-    {
-      standalone.length > 0 && (
-        <section class="series-group">
-          <div class="group-head">
-            <div class="group-titles">
-              <h2 class="group-title">Notes</h2>
-              <p class="group-desc">
-                Standalone writing that is not part of a series.
-              </p>
-            </div>
-            <span class="group-count tnum">{standalone.length}</span>
-          </div>
-          <ol class="list">
-            {standalone.map((post) => (
-              <WritingRow item={post} showDescription />
-            ))}
-          </ol>
-        </section>
-      )
-    }
+                <div class="post-content">
+                  <h2><a href={post.href}>{post.title}</a></h2>
+                  <p>{post.description}</p>
+                  <div class="post-tags">
+                    {post.tags.map((tag) => <span>#{tag}</span>)}
+                  </div>
+                </div>
 
-    <p class="archive-eyebrow tnum">{totalCount} posts</p>
-  </div>
+                <a class="post-arrow" href={post.href} aria-label={`阅读 ${post.title}`}>
+                  <svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true">
+                    <path d="M1 7h19M14.5 1.5 20 7l-5.5 5.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </a>
+              </article>
+            </li>
+          ))
+        }
+      </ol>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-mark" aria-hidden="true">∅</p>
+        <h2>没有找到匹配的文章</h2>
+        <p>试试更短的关键词，或者切换到其他主题。</p>
+        <button id="empty-clear" class="btn" type="button">清除全部筛选</button>
+      </div>
+
+      {posts.length === 0 && (
+        <div class="empty-state">
+          <h2>第一篇文章正在整理</h2>
+          <p>很快会在这里见面。</p>
+        </div>
+      )}
+    </div>
+  </section>
 </BaseLayout>
 
+<script>
+  const list = document.getElementById('post-list')
+  const search = document.getElementById('blog-search') as HTMLInputElement | null
+  const status = document.getElementById('results-status')
+  const empty = document.getElementById('empty-state')
+  const clear = document.getElementById('clear-filters')
+  const emptyClear = document.getElementById('empty-clear')
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-btn'))
+
+  if (list && search && status && empty && clear) {
+    const items = Array.from(list.querySelectorAll<HTMLLIElement>('[data-post]'))
+
+    if (items.length > 0) {
+      const params = new URLSearchParams(window.location.search)
+      let activeCategory = params.get('category') || 'all'
+
+      if (!buttons.some((button) => button.dataset.category === activeCategory)) {
+        activeCategory = 'all'
+      }
+
+      const initialQuery = params.get('q')
+      if (initialQuery) search.value = initialQuery
+
+      const syncButtons = (): void => {
+        for (const button of buttons) {
+          const active = button.dataset.category === activeCategory
+          button.classList.toggle('is-active', active)
+          button.setAttribute('aria-pressed', String(active))
+        }
+      }
+
+      const syncUrl = (query: string): void => {
+        const next = new URLSearchParams()
+        if (query) next.set('q', query)
+        if (activeCategory !== 'all') next.set('category', activeCategory)
+        const suffix = next.toString()
+        const queryString = suffix ? `?${suffix}` : ''
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${queryString}${window.location.hash}`,
+        )
+      }
+
+      const applyFilters = (): void => {
+        const query = search.value.trim().toLowerCase()
+        let visible = 0
+
+        for (const item of items) {
+          const matchesCategory =
+            activeCategory === 'all' || item.dataset.category === activeCategory
+          const matchesQuery = !query || (item.dataset.search ?? '').includes(query)
+          const show = matchesCategory && matchesQuery
+
+          item.hidden = !show
+          item.classList.remove('is-featured')
+          if (show) {
+            if (visible === 0) item.classList.add('is-featured')
+            visible += 1
+          }
+        }
+
+        status.textContent =
+          visible === items.length
+            ? `显示全部 ${items.length} 篇文章`
+            : `找到 ${visible} 篇匹配文章`
+        empty.hidden = visible !== 0
+        list.hidden = visible === 0
+        clear.hidden = !query && activeCategory === 'all'
+        syncUrl(query)
+      }
+
+      const resetFilters = (): void => {
+        activeCategory = 'all'
+        search.value = ''
+        syncButtons()
+        applyFilters()
+        search.focus()
+      }
+
+      search.addEventListener('input', applyFilters)
+      buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+          activeCategory = button.dataset.category || 'all'
+          syncButtons()
+          applyFilters()
+        })
+      })
+      clear.addEventListener('click', resetFilters)
+      emptyClear?.addEventListener('click', resetFilters)
+
+      syncButtons()
+      applyFilters()
+    }
+  }
+</script>
+
 <style>
-  /* Everything else comes from global.css page chrome. */
-  .series-group {
-    margin-top: var(--section-gap);
-  }
-
-  .group-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-5);
-    padding-bottom: var(--space-3);
+  .blog-intro {
+    padding-block: clamp(56px, 8vw, 104px) clamp(44px, 6vw, 72px);
     border-bottom: 1px solid var(--c-border);
+    background:
+      linear-gradient(90deg, transparent 0, transparent calc(100% - 1px), var(--c-grid) calc(100% - 1px)),
+      var(--c-bg);
+    background-size: 25% 100%;
   }
 
-  .group-titles {
+  .intro-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.65fr);
+    align-items: end;
+    gap: clamp(36px, 8vw, 112px);
+  }
+
+  .intro-side {
+    padding-bottom: 6px;
+  }
+
+  .intro-links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    margin-top: var(--space-6);
+  }
+
+  .intro-links .btn {
+    min-height: 40px;
+    padding-inline: 15px;
+  }
+
+  .post-total {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--c-text-tertiary);
+  }
+
+  .explorer {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: clamp(40px, 7vw, 96px);
+    margin-top: clamp(48px, 6vw, 72px);
+  }
+
+  .filter-rail {
+    align-self: start;
+    position: sticky;
+    top: 98px;
+  }
+
+  .search-form label,
+  .filter-group legend {
+    display: block;
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    color: var(--c-text-tertiary);
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    background: var(--c-surface-raised);
+    color: var(--c-text-tertiary);
+    transition: border-color var(--dur) var(--ease);
+  }
+
+  .search-box:focus-within {
+    border-color: var(--c-signal);
+  }
+
+  .search-box input {
+    width: 100%;
     min-width: 0;
-  }
-
-  .group-title {
-    font-size: var(--fs-h3);
-    font-weight: 500;
+    height: 42px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 13px;
     color: var(--c-text);
-    letter-spacing: -0.01em;
   }
 
-  .group-title.link:hover {
+  .search-box input::placeholder {
+    color: var(--c-text-tertiary);
+  }
+
+  .search-box input::-webkit-search-cancel-button {
+    opacity: 0.55;
+  }
+
+  .filter-group {
+    margin-top: var(--space-6);
+    padding: 0;
+    border: 0;
+  }
+
+  .filter-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .filter-btn {
+    position: relative;
+    width: 100%;
+    padding: 7px 10px 7px 18px;
+    border-radius: var(--radius-xs);
+    text-align: left;
+    font-size: 13px;
+    color: var(--c-text-secondary);
+    transition:
+      color var(--dur) var(--ease),
+      background var(--dur) var(--ease);
+  }
+
+  .filter-btn::before {
+    position: absolute;
+    top: 50%;
+    left: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--c-border);
+    content: '';
+    transform: translateY(-50%);
+    transition: background var(--dur) var(--ease);
+  }
+
+  .filter-btn:hover {
+    color: var(--c-text);
+    background: var(--c-surface);
+  }
+
+  .filter-btn.is-active {
+    color: var(--c-text);
+    background: var(--c-signal-soft);
+  }
+
+  .filter-btn.is-active::before {
+    background: var(--c-signal);
+  }
+
+  .rail-note {
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--c-border-subtle);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--c-text-tertiary);
+  }
+
+  .results-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--c-border);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--c-text-tertiary);
+  }
+
+  .clear-btn {
+    color: var(--c-signal);
+    font-family: var(--font-mono);
+    font-size: 11px;
     text-decoration: underline;
-    text-underline-offset: 4px;
+    text-underline-offset: 3px;
   }
 
-  .group-desc {
-    margin-top: 6px;
-    max-width: 60ch;
+  .series-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .series-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-5);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-md);
+    background: var(--c-surface);
+    transition: border-color var(--dur) var(--ease);
+  }
+
+  .series-card:hover {
+    border-color: var(--c-signal);
+  }
+
+  .series-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--c-signal);
+  }
+
+  .series-card strong {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 560;
+  }
+
+  .series-card > span:last-child {
     font-size: var(--fs-small);
-    line-height: var(--lh-body);
     color: var(--c-text-secondary);
   }
 
-  .group-count {
-    flex: none;
-    font-size: var(--fs-meta);
+  .post-list {
+    margin-top: var(--space-5);
+  }
+
+  .post-item {
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .post-item[hidden] {
+    display: none;
+  }
+
+  .post-item article {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr) auto;
+    gap: var(--space-5);
+    align-items: start;
+    padding-block: var(--space-6);
+  }
+
+  .post-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
     color: var(--c-text-tertiary);
-    white-space: nowrap;
   }
 
-  .group-count.link:hover {
-    color: var(--c-text);
+  .post-meta span + span::before {
+    margin-right: 5px;
+    content: '/';
   }
 
-  .list {
-    border-top: 1px solid var(--c-border);
-    margin-top: var(--space-2);
+  .post-content h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(25px, 2.8vw, 34px);
+    font-weight: 560;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
   }
 
-  .archive-eyebrow {
-    margin-top: var(--section-gap);
+  .post-content h2 a {
+    transition: color var(--dur) var(--ease);
+  }
+
+  .post-item:hover .post-content h2 a {
+    color: var(--c-signal);
+  }
+
+  .post-content > p {
+    max-width: 64ch;
+    margin-top: var(--space-3);
+    font-size: var(--fs-small);
+    line-height: 1.75;
+    color: var(--c-text-secondary);
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--c-text-tertiary);
+  }
+
+  .post-arrow {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    margin-top: 2px;
+    place-items: center;
+    border: 1px solid var(--c-border);
+    border-radius: 50%;
+    color: var(--c-text-secondary);
+    transition:
+      color var(--dur) var(--ease),
+      background var(--dur) var(--ease),
+      border-color var(--dur) var(--ease),
+      transform var(--dur) var(--ease);
+  }
+
+  .post-item:hover .post-arrow {
+    border-color: var(--c-signal);
+    background: var(--c-signal);
+    color: var(--c-on-signal);
+    transform: translateX(3px);
+  }
+
+  .post-item.is-featured {
+    margin-bottom: var(--space-5);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    background: var(--c-surface-raised);
+    box-shadow: 0 24px 70px -52px var(--c-shadow);
+  }
+
+  .post-item.is-featured article {
+    grid-template-columns: 132px minmax(0, 1fr) auto;
+    padding: clamp(24px, 4vw, 40px);
+  }
+
+  .post-item.is-featured .post-content h2 {
+    max-width: 18ch;
+    font-size: clamp(34px, 4.5vw, 56px);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+  }
+
+  .post-item.is-featured .post-content > p {
+    font-size: var(--fs-body);
+  }
+
+  .empty-state {
+    margin-top: var(--space-5);
+    padding: clamp(40px, 7vw, 72px) var(--space-5);
+    border: 1px dashed var(--c-border);
+    border-radius: var(--radius-md);
+    text-align: center;
+  }
+
+  .empty-mark {
+    font-family: var(--font-serif);
+    font-size: 38px;
+    color: var(--c-signal);
+  }
+
+  .empty-state h2 {
+    margin-top: var(--space-3);
+    font-family: var(--font-serif);
+    font-size: 28px;
+  }
+
+  .empty-state p:not(.empty-mark) {
+    margin-top: 8px;
+    font-size: var(--fs-small);
+    color: var(--c-text-secondary);
+  }
+
+  .empty-state .btn {
+    margin-top: var(--space-5);
+  }
+
+  @media (max-width: 900px) {
+    .intro-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .explorer {
+      grid-template-columns: 1fr;
+    }
+
+    .filter-rail {
+      position: static;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-5);
+      align-items: start;
+    }
+
+    .filter-group {
+      margin-top: 0;
+    }
+
+    .rail-note {
+      display: none;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .blog-intro {
+      background-size: 50% 100%;
+    }
+
+    .filter-rail {
+      grid-template-columns: 1fr;
+    }
+
+    .filter-buttons {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      width: auto;
+    }
+
+    .post-item article,
+    .post-item.is-featured article {
+      grid-template-columns: 1fr auto;
+      gap: var(--space-4);
+    }
+
+    .post-meta {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      padding-top: 0;
+    }
+
+    .post-content {
+      grid-column: 1;
+    }
+
+    .post-arrow {
+      grid-column: 2;
+      grid-row: 2;
+      width: 36px;
+      height: 36px;
+    }
   }
 </style>

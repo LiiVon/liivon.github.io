@@ -28,15 +28,20 @@ import { themeLabel } from '../scripts/theme'
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: var(--radius-sm);
-    color: var(--c-text-tertiary);
-    transition: color var(--dur) var(--ease);
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--c-border-subtle);
+    border-radius: 999px;
+    color: var(--c-text-secondary);
+    background: var(--c-surface);
+    transition:
+      color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
   }
 
   .toggle:hover {
-    color: var(--c-text);
+    border-color: var(--c-border);
+    color: var(--c-signal);
   }
 
   .icon {
@@ -84,7 +89,7 @@ import { themeLabel } from '../scripts/theme'
       try {
         localStorage.setItem('theme', mode)
       } catch {
-        /* ignore */
+        /* localStorage unavailable */
       }
 
       document.documentElement.classList.add('theme-anim')
@@ -93,7 +98,7 @@ import { themeLabel } from '../scripts/theme'
 
       window.setTimeout(() => {
         document.documentElement.classList.remove('theme-anim')
-      }, 240)
+      }, 260)
     })
   }
 </script>

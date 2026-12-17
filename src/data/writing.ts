@@ -93,14 +93,25 @@ export async function postsInSeries(slug: string): Promise<Writing[]> {
 }
 
 /**
+ * Astro's glob loader throws when a collection directory holds no matching
+ * entries ("does not exist or is empty"). Nothing lives in
+ * src/content/series/ right now, and an empty archive is not an error — so ask
+ * for an empty list instead of letting every page that lists series blow up.
+ */
+async function seriesCollection(): Promise<SeriesEntry[]> {
+  try {
+    return await getCollection('series')
+  } catch {
+    return []
+  }
+}
+
+/**
  * Every series that currently has at least one published post, ordered by
  * `order` then title. Each carries its posts in reading order.
  */
 export async function seriesList(): Promise<SeriesMeta[]> {
-  const [seriesEntries, posts] = await Promise.all([
-    getCollection('series'),
-    allWriting(),
-  ])
+  const posts = await allWriting()
 
   const bySeries = new Map<string, Writing[]>()
   for (const p of posts) {
@@ -109,6 +120,12 @@ export async function seriesList(): Promise<SeriesMeta[]> {
     arr.push(p)
     bySeries.set(p.series, arr)
   }
+
+  /* Nothing is filed into a folder yet, so the series collection is never
+     touched — see seriesCollection() above for why that call matters. */
+  if (bySeries.size === 0) return []
+
+  const seriesEntries = await seriesCollection()
 
   return seriesEntries
     .filter((s) => bySeries.has(s.slug))

@@ -6,9 +6,9 @@ import { seriesList, postsInSeries } from '../../../data/writing'
 
 export async function getStaticPaths() {
   const series = await seriesList()
-  return series.map((s) => ({
-    params: { slug: s.slug },
-    props: { series: s },
+  return series.map((item) => ({
+    params: { slug: item.slug },
+    props: { series: item },
   }))
 }
 
@@ -17,28 +17,32 @@ const posts = await postsInSeries(series.slug)
 ---
 
 <BaseLayout title={series.title} description={series.description}>
-  <div class="wrap">
-    <header class="page-head">
-      <BackLink href="/blog" label="Blog" />
-      <p class="archive-eyebrow tnum">Series · {posts.length} parts</p>
+  <header class="page-intro">
+    <div class="wrap series-head">
+      <BackLink href="/blog" label="返回博客" />
+      <p class="eyebrow">系列 / {posts.length} 篇文章</p>
       <h1 class="page-title">{series.title}</h1>
       <p class="page-lede">{series.description}</p>
-    </header>
+    </div>
+  </header>
 
-    <section class="archive-col">
-      <ol class="list">
-        {
-          posts.map((post, i) => (
-            <WritingRow item={post} showDescription index={String(i + 1).padStart(2, '0')} />
-          ))
-        }
-      </ol>
-    </section>
+  <div class="wrap wrap--narrow">
+    <ol class="series-list">
+      {
+        posts.map((post, index) => (
+          <WritingRow item={post} showDescription index={String(index + 1).padStart(2, '0')} />
+        ))
+      }
+    </ol>
   </div>
 </BaseLayout>
 
 <style>
-  .list {
+  .series-head {
+    max-width: var(--measure-wide);
+  }
+
+  .series-list {
     border-top: 1px solid var(--c-border);
   }
 </style>

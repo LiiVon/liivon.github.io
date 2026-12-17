@@ -8,8 +8,8 @@
    Shiki's theme format uses top-level `bg` / `fg` (not the VS Code
    `colors.editor.*` shape) plus a TextMate `settings` array.
 
-   Light: #171717 (primary) · #5c5c5c (secondary) · #a3a3a3 (tertiary)
-   Dark:  #ededed (primary) · #a1a1a6 (secondary) · #6e6e73 (tertiary)
+   Light: #132019 (primary) · #4b5a51 (secondary) · #65746a (tertiary)
+   Dark:  #edf3ee (primary) · #a8b7ad (secondary) · #83968a (tertiary)
 
    Backgrounds match --c-surface so a code block reads as part of the page
    rather than as an inserted box.
@@ -17,21 +17,21 @@
 
 /** Everything not matched below stays at the darkest gray (the foreground). */
 const base = {
-  settings: { foreground: '#171717' },
+  settings: { foreground: '#132019' },
 }
 
 export const grayLight = {
   name: 'liivon-gray-light',
   type: 'light',
-  bg: '#fafafa',
-  fg: '#171717',
+  bg: '#f8faf7',
+  fg: '#132019',
   settings: [
     base,
 
     // Comments step back to the quietest gray, italic to read as annotation.
     {
       scope: ['comment', 'comment.line', 'comment.block', 'punctuation.definition.comment'],
-      settings: { foreground: '#a3a3a3', fontStyle: 'italic' },
+      settings: { foreground: '#65746a', fontStyle: 'italic' },
     },
 
     // Literals and structure sit one step below the foreground so keywords
@@ -53,7 +53,7 @@ export const grayLight = {
         'keyword.operator.assignment',
         'variable',
       ],
-      settings: { foreground: '#5c5c5c' },
+      settings: { foreground: '#4b5a51' },
     },
 
     // Declarations, types and keywords keep full contrast.
@@ -74,26 +74,26 @@ export const grayLight = {
         'variable.other.member',
         'meta.preprocessor',
       ],
-      settings: { foreground: '#171717' },
+      settings: { foreground: '#132019' },
     },
   ],
 }
 
 const darkBase = {
-  settings: { foreground: '#ededed' },
+  settings: { foreground: '#edf3ee' },
 }
 
 export const grayDark = {
   name: 'liivon-gray-dark',
   type: 'dark',
-  bg: '#141416',
-  fg: '#ededed',
+  bg: '#121b16',
+  fg: '#edf3ee',
   settings: [
     darkBase,
 
     {
       scope: ['comment', 'comment.line', 'comment.block', 'punctuation.definition.comment'],
-      settings: { foreground: '#6e6e73', fontStyle: 'italic' },
+      settings: { foreground: '#83968a', fontStyle: 'italic' },
     },
 
     {
@@ -113,7 +113,7 @@ export const grayDark = {
         'keyword.operator.assignment',
         'variable',
       ],
-      settings: { foreground: '#a1a1a6' },
+      settings: { foreground: '#a8b7ad' },
     },
 
     {
@@ -133,7 +133,7 @@ export const grayDark = {
         'variable.other.member',
         'meta.preprocessor',
       ],
-      settings: { foreground: '#ededed' },
+      settings: { foreground: '#edf3ee' },
     },
   ],
 }

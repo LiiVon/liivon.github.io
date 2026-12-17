@@ -1,5 +1,6 @@
 ---
-import '@fontsource-variable/inter/wght.css'
+import '@fontsource-variable/ibm-plex-sans/wght.css'
+import '@fontsource-variable/source-serif-4/wght.css'
 import '@fontsource-variable/jetbrains-mono/wght.css'
 import '../styles/tokens.css'
 import '../styles/global.css'
@@ -10,14 +11,20 @@ import { site } from '../data/site'
 interface Props {
   title?: string
   description?: string
+  ogType?: 'website' | 'article'
+  publishedTime?: Date
 }
 
-const { title = site.title, description = site.description } = Astro.props
+const {
+  title = site.title,
+  description = site.description,
+  ogType = 'website',
+  publishedTime,
+} = Astro.props
 
-/* Home shows the brand alone; every inner page suffixes the brand. */
-const pageTitle =
-  title === site.title ? site.name : `${title} — ${site.name}`
+const pageTitle = title === site.title ? site.title : `${title} — ${site.name}`
 const canonical = new URL(Astro.url.pathname, site.url)
+const ogImage = new URL('/og-default.png', site.url)
 ---
 
 <!doctype html>
@@ -31,18 +38,25 @@ const canonical = new URL(Astro.url.pathname, site.url)
     <link rel="canonical" href={canonical} />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name} · Blog`} href="/rss.xml" />
 
-    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#f3f6f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1411" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="zh_CN" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
 
-    {/* Runs before first paint so the correct theme never flashes. */}
     <script is:inline>
       ;(function () {
         try {
@@ -59,14 +73,11 @@ const canonical = new URL(Astro.url.pathname, site.url)
   </head>
 
   <body>
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
     <SiteHeader />
-    <main>
+    <main id="main-content" tabindex="-1">
       <slot />
     </main>
     <SiteFooter />
-
-    <script>
-      import '../scripts/dotgrid'
-    </script>
   </body>
 </html>

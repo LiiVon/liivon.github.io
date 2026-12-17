@@ -1,141 +1,214 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
-import BackLink from '../../components/BackLink.astro'
+import ProjectVisual from '../../components/ProjectVisual.astro'
 import { sortedProjects } from '../../data/projects'
 ---
 
 <BaseLayout
-  title="Projects"
-  description="Things I have built, explored, or am currently working on — C++ tooling, systems software, Linux internals and robotics experiments."
+  title="项目"
+  description="李泽（LiiVon）的项目索引：Linux 性能监控、Reactor 网络框架、MiniORM 与 AI 云存储。"
 >
-  <div class="wrap">
-    <header class="page-head">
-      <BackLink href="/" label="LiiVon" />
-      <h1 class="page-title">Projects</h1>
-      <p class="page-lede">
-        A collection of things I have built, explored, or am currently working on.
-      </p>
-    </header>
-
-    <section class="archive-col">
-      <p class="archive-eyebrow tnum">{sortedProjects.length} projects</p>
-
-      <div class="grid">
-        {
-          sortedProjects.map((project, i) => (
-            <a class="cell" href={`/projects/${project.slug}`}>
-              <span class="cell-top tnum">
-                <span class="idx">{String(i + 1).padStart(2, '0')}</span>
-                <span class="meta">
-                  {project.year} · {project.status.toLowerCase()}
-                </span>
-              </span>
-
-              <h2 class="cell-name">{project.name}</h2>
-              <p class="cell-desc">{project.description}</p>
-
-              <span class="cell-foot">
-                <span class="tech tnum">{project.tech.join(' · ')}</span>
-                <span class="cta" aria-hidden="true">
-                  <svg width="16" height="10" viewBox="0 0 16 10" fill="none">
-                    <path d="M1 5h13M9.6 1.2 14 5l-4.4 3.8" stroke="currentColor" stroke-width="1.3" />
-                  </svg>
-                </span>
-              </span>
-            </a>
-          ))
-        }
+  <header class="page-intro">
+    <div class="wrap intro-grid">
+      <div>
+        <p class="eyebrow">项目索引 / Projects</p>
+        <h1 class="page-title">每一个项目，<br />都有一条要解决的约束。</h1>
       </div>
+      <div class="intro-side">
+        <p class="page-lede">
+          从内核采样到分布式文件存储，这些项目覆盖系统软件的不同侧面。点开任意一个，可以看到架构、关键实现和最终取舍。
+        </p>
+        <p class="project-count tnum">{sortedProjects.length} 个项目 · 2026</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="project-list" aria-label="全部项目">
+      {
+        sortedProjects.map((project, index) => (
+          <article class="project-entry" id={project.slug}>
+            <a class="entry-visual" href={`/projects/${project.slug}`} aria-label={`查看 ${project.name} 项目详情`}>
+              <ProjectVisual slug={project.slug} label={`${project.name} 架构示意图`} />
+            </a>
+
+            <div class="entry-copy">
+              <div class="entry-meta">
+                <span class="entry-index tnum">{String(index + 1).padStart(2, '0')}</span>
+                <span>{project.category}</span>
+                <span>{project.year}</span>
+                <span>{project.status}</span>
+              </div>
+
+              <h2><a href={`/projects/${project.slug}`}>{project.name}</a></h2>
+              <p class="entry-desc">{project.description}</p>
+
+              <ul class="entry-highlights">
+                {project.highlights.map((item) => <li>{item}</li>)}
+              </ul>
+
+              <div class="entry-tech">
+                {project.tech.map((item) => <span class="chip">{item}</span>)}
+              </div>
+
+              <div class="entry-actions">
+                <a class="btn btn--primary" href={`/projects/${project.slug}`}>
+                  阅读项目案例
+                  <svg width="15" height="10" viewBox="0 0 15 10" fill="none" aria-hidden="true">
+                    <path d="M1 5h12M9.2 1.2 13 5 9.2 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </a>
+                {project.github && (
+                  <a class="btn" href={project.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))
+      }
     </section>
   </div>
 </BaseLayout>
 
 <style>
-  /* One block per project. The whole cell is a single link into
-     /projects/<slug>; the hairline border is the only ornament. */
-  .grid {
+  .intro-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.65fr);
+    align-items: end;
+    gap: clamp(36px, 8vw, 112px);
   }
 
-  .cell {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-5);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-sm);
-    transition: border-color var(--dur) var(--ease);
+  .intro-side {
+    padding-bottom: 6px;
   }
 
-  .cell:hover {
-    border-color: var(--c-text-tertiary);
-  }
-
-  .cell-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-4);
+  .project-count {
+    margin-top: var(--space-5);
     font-family: var(--font-mono);
-    font-size: var(--fs-meta);
+    font-size: 11px;
     color: var(--c-text-tertiary);
   }
 
-  .idx {
-    font-variant-numeric: tabular-nums;
+  .project-list {
+    border-top: 1px solid var(--c-border);
   }
 
-  .meta {
-    white-space: nowrap;
+  .project-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+    align-items: center;
+    gap: clamp(36px, 6vw, 80px);
+    padding-block: clamp(48px, 7vw, 88px);
+    border-bottom: 1px solid var(--c-border);
   }
 
-  .cell-name {
+  .project-entry:nth-child(even) .entry-visual {
+    order: 2;
+  }
+
+  .entry-visual {
+    display: block;
+    transition: transform 400ms var(--ease);
+  }
+
+  .entry-visual:hover {
+    transform: translateY(-4px);
+  }
+
+  .entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--c-text-tertiary);
+  }
+
+  .entry-meta > span + span::before {
+    margin-right: 12px;
+    color: var(--c-border);
+    content: '/';
+  }
+
+  .entry-index {
+    color: var(--c-signal);
+  }
+
+  .entry-copy h2 {
     margin-top: var(--space-4);
-    font-size: var(--fs-subheading);
-    font-weight: var(--fw-medium);
-    letter-spacing: var(--ls-heading);
-    line-height: var(--lh-tight);
-    color: var(--c-text);
+    font-family: var(--font-serif);
+    font-size: clamp(34px, 4.4vw, 56px);
+    font-weight: 540;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
   }
 
-  .cell-desc {
-    margin-top: var(--space-2);
-    font-size: var(--fs-small);
-    line-height: 1.65;
+  .entry-copy h2 a {
+    transition: color var(--dur) var(--ease);
+  }
+
+  .entry-copy h2 a:hover {
+    color: var(--c-signal);
+  }
+
+  .entry-desc {
+    margin-top: var(--space-4);
+    font-size: var(--fs-body);
+    line-height: 1.7;
     color: var(--c-text-secondary);
   }
 
-  /* The footer pins to the bottom so all cells share one baseline. */
-  .cell-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin-top: auto;
+  .entry-highlights {
+    display: grid;
+    gap: 10px;
+    margin-top: var(--space-5);
     padding-top: var(--space-5);
+    border-top: 1px solid var(--c-border-subtle);
   }
 
-  .tech {
-    font-family: var(--font-mono);
-    font-size: var(--fs-meta);
-    color: var(--c-text-tertiary);
+  .entry-highlights li {
+    position: relative;
+    padding-left: 18px;
+    font-size: var(--fs-small);
   }
 
-  .cta {
-    flex: none;
-    color: var(--c-text-tertiary);
-    transition: color var(--dur) var(--ease), transform var(--dur) var(--ease);
+  .entry-highlights li::before {
+    position: absolute;
+    top: 0.72em;
+    left: 0;
+    width: 7px;
+    height: 1px;
+    background: var(--c-signal);
+    content: '';
   }
 
-  .cell:hover .cta {
-    color: var(--c-text);
-    transform: translateX(3px);
+  .entry-tech {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: var(--space-5);
   }
 
-  @media (max-width: 760px) {
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
+  .entry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  @media (max-width: 900px) {
+    .intro-grid,
+    .project-entry {
+      grid-template-columns: 1fr;
+    }
+
+    .project-entry:nth-child(even) .entry-visual {
+      order: 0;
+    }
+
+    .entry-copy {
+      max-width: 680px;
     }
   }
 </style>

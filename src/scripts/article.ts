@@ -1,88 +1,73 @@
 /* ==========================================================================
-   Article page interactions.
-
-   Three jobs, each as lightweight as the design allows:
-
-   1. Copy buttons on code blocks — text only, no icon, no color.
-   2. Mermaid diagrams — dynamically imported ONLY when a diagram exists, so
-      plain-text posts pay nothing. Re-renders when the theme flips so the
-      diagram stays inside the black / white / gray system.
-   3. Table-of-contents active section — a thin IntersectionObserver band,
-      no scroll hijacking, no dependencies.
-
-   Everything here is client-side progressive enhancement: the article is
-   fully readable without any of it.
+   Article page interactions
+   - code copy buttons
+   - lazy Mermaid diagrams with theme sync
+   - active table of contents + reveal affordance
+   - reading progress bar
    ========================================================================== */
 
 const FONT_STACK =
-  "'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, " +
-  "'PingFang SC', 'Microsoft YaHei', sans-serif"
-
-/* ---------- 1. Copy buttons ---------- */
+  "'IBM Plex Sans Variable', 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
 function installCopyButtons(): void {
   document.querySelectorAll<HTMLPreElement>('pre.astro-code').forEach((pre) => {
     const code = pre.querySelector('code')
     const wrap = pre.parentElement
     if (!code || !wrap) return
-    // Mermaid blocks are turned into diagrams; they get no copy button.
-    if (code.dataset.language === 'mermaid') return
+    if (pre.dataset.language === 'mermaid') return
 
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'copy-btn'
-    btn.textContent = 'Copy'
+    btn.textContent = '复制'
+    btn.setAttribute('aria-label', '复制代码')
     btn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(code.textContent ?? '')
-        btn.textContent = 'Copied'
+        btn.textContent = '已复制'
       } catch {
-        btn.textContent = 'Failed'
+        btn.textContent = '复制失败'
       }
       window.setTimeout(() => {
-        btn.textContent = 'Copy'
+        btn.textContent = '复制'
       }, 1500)
     })
-    // Append to the wrapper, not the scrolling <pre>, so it stays in the
-    // corner while long lines scroll underneath.
     wrap.appendChild(btn)
   })
 }
-
-/* ---------- 2. Mermaid ---------- */
 
 type ThemeVars = Record<string, string>
 
 function lightVars(): ThemeVars {
   return {
-    primaryColor: '#ffffff',
-    primaryTextColor: '#171717',
-    primaryBorderColor: '#e8e8e8',
-    lineColor: '#5c5c5c',
-    secondaryColor: '#fafafa',
-    tertiaryColor: '#fafafa',
-    noteTextColor: '#171717',
-    textColor: '#171717',
-    nodeBorder: '#e8e8e8',
-    clusterBkg: '#fafafa',
-    clusterBorder: '#e8e8e8',
+    primaryColor: '#fbfdfa',
+    primaryTextColor: '#132019',
+    primaryBorderColor: '#1d6848',
+    lineColor: '#65746a',
+    secondaryColor: '#e9eee9',
+    tertiaryColor: '#e9eee9',
+    noteTextColor: '#132019',
+    textColor: '#132019',
+    nodeBorder: '#cbd6cd',
+    clusterBkg: '#f3f6f2',
+    clusterBorder: '#cbd6cd',
     fontFamily: FONT_STACK,
   }
 }
 
 function darkVars(): ThemeVars {
   return {
-    primaryColor: '#141416',
-    primaryTextColor: '#ededed',
-    primaryBorderColor: '#252525',
-    lineColor: '#a1a1a6',
-    secondaryColor: '#0b0b0c',
-    tertiaryColor: '#0b0b0c',
-    noteTextColor: '#ededed',
-    textColor: '#ededed',
-    nodeBorder: '#252525',
-    clusterBkg: '#141416',
-    clusterBorder: '#252525',
+    primaryColor: '#1a251f',
+    primaryTextColor: '#edf3ee',
+    primaryBorderColor: '#7cc9a2',
+    lineColor: '#a8b7ad',
+    secondaryColor: '#141d18',
+    tertiaryColor: '#141d18',
+    noteTextColor: '#edf3ee',
+    textColor: '#edf3ee',
+    nodeBorder: '#304138',
+    clusterBkg: '#0d1411',
+    clusterBorder: '#304138',
     fontFamily: FONT_STACK,
   }
 }
@@ -95,18 +80,16 @@ function resolvedTheme(): 'light' | 'dark' {
 }
 
 async function installMermaid(): Promise<void> {
-  const sources = document.querySelectorAll<HTMLElement>('code[data-language="mermaid"]')
+  const sources = document.querySelectorAll<HTMLPreElement>('pre.astro-code[data-language="mermaid"]')
   if (sources.length === 0) return
 
   const mermaid = (await import('mermaid')).default
-
   const diagrams: { container: HTMLElement; source: string }[] = []
 
-  for (const code of sources) {
-    const pre = code.parentElement as HTMLPreElement | null
-    const wrap = pre?.parentElement as HTMLElement | null
-    if (!pre || !wrap) continue
-    const source = code.textContent ?? ''
+  for (const pre of sources) {
+    const wrap = pre.parentElement
+    if (!wrap) continue
+    const source = pre.textContent ?? ''
     const container = document.createElement('div')
     container.className = 'mermaid-container'
     try {
@@ -114,7 +97,6 @@ async function installMermaid(): Promise<void> {
       const { svg } = await mermaid.render(id, source)
       container.innerHTML = svg
     } catch {
-      // Never leave a broken block — show the source as plain text.
       container.textContent = source
     }
     pre.replaceWith(container)
@@ -128,20 +110,19 @@ async function installMermaid(): Promise<void> {
       securityLevel: 'strict',
       themeVariables: resolvedTheme() === 'dark' ? darkVars() : lightVars(),
     })
-    for (const d of diagrams) {
+    for (const diagram of diagrams) {
       try {
         const id = 'mmd-' + Math.random().toString(36).slice(2, 9)
-        const { svg } = await mermaid.render(id, d.source)
-        d.container.innerHTML = svg
+        const { svg } = await mermaid.render(id, diagram.source)
+        diagram.container.innerHTML = svg
       } catch {
-        d.container.textContent = d.source
+        diagram.container.textContent = diagram.source
       }
     }
   }
 
   await renderAll()
 
-  // Follow theme switches (the toggle writes data-theme on <html>).
   const observer = new MutationObserver(() => {
     void renderAll()
   })
@@ -151,16 +132,14 @@ async function installMermaid(): Promise<void> {
   })
 }
 
-/* ---------- 3. Table of contents active section ---------- */
-
 function installToc(): void {
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc-link'))
   if (links.length === 0) return
 
   const map = new Map<string, HTMLAnchorElement>()
-  for (const a of links) {
-    const href = a.getAttribute('href') || ''
-    if (href.startsWith('#')) map.set(href.slice(1), a)
+  for (const link of links) {
+    const href = link.getAttribute('href') || ''
+    if (href.startsWith('#')) map.set(href.slice(1), link)
   }
 
   const heads = Array.from(
@@ -169,46 +148,38 @@ function installToc(): void {
   if (heads.length === 0) return
 
   const visible = new Set<string>()
-
   const setActive = (): void => {
     let activeId: string | null = null
-    // A heading currently inside the reading band wins.
-    for (const h of heads) {
-      if (visible.has(h.id)) {
-        activeId = h.id
+    for (const heading of heads) {
+      if (visible.has(heading.id)) {
+        activeId = heading.id
         break
       }
     }
-    // Otherwise the last heading scrolled above the band.
     if (!activeId) {
-      for (const h of heads) {
-        if (h.getBoundingClientRect().top < 100) activeId = h.id
+      for (const heading of heads) {
+        if (heading.getBoundingClientRect().top < 116) activeId = heading.id
       }
     }
-    for (const a of links) a.removeAttribute('data-active')
+    for (const link of links) link.removeAttribute('data-active')
     if (activeId && map.has(activeId)) map.get(activeId)!.setAttribute('data-active', '')
   }
 
-  const obs = new IntersectionObserver(
+  const observer = new IntersectionObserver(
     (entries) => {
-      for (const e of entries) {
-        const id = (e.target as HTMLElement).id
-        if (e.isIntersecting) visible.add(id)
+      for (const entry of entries) {
+        const id = (entry.target as HTMLElement).id
+        if (entry.isIntersecting) visible.add(id)
         else visible.delete(id)
       }
       setActive()
     },
-    { rootMargin: '-80px 0px -70% 0px', threshold: 0 },
+    { rootMargin: '-96px 0px -68% 0px', threshold: 0 },
   )
 
-  for (const h of heads) obs.observe(h)
+  for (const heading of heads) observer.observe(heading)
   setActive()
 }
-
-/* ---------- 4. Contents reveal / auto-hide ----------
-   antfu-style: the left rail is collapsed until the pointer is over it, then
-   it stays open while hovered and fades out a few seconds after leaving.
-   A click pins/unpins it for touch or when you want it to stick around. */
 
 function installTocReveal(): void {
   const aside = document.querySelector<HTMLElement>('.article-aside')
@@ -226,6 +197,7 @@ function installTocReveal(): void {
   const scheduleClose = (): void => {
     if (timer !== undefined) window.clearTimeout(timer)
     timer = window.setTimeout(() => {
+      if (aside.hasAttribute('data-pinned')) return
       aside.removeAttribute('data-open')
       anchor?.setAttribute('aria-expanded', 'false')
     }, HIDE_DELAY)
@@ -234,8 +206,8 @@ function installTocReveal(): void {
   aside.addEventListener('mouseenter', open)
   aside.addEventListener('mouseleave', scheduleClose)
 
-  anchor?.addEventListener('click', (e) => {
-    e.preventDefault()
+  anchor?.addEventListener('click', (event) => {
+    event.preventDefault()
     if (aside.hasAttribute('data-pinned')) {
       aside.removeAttribute('data-pinned')
       aside.removeAttribute('data-open')
@@ -249,9 +221,34 @@ function installTocReveal(): void {
   })
 }
 
-/* ---------- boot ---------- */
+function installReadingProgress(): void {
+  const bar = document.getElementById('reading-progress-bar')
+  const body = document.querySelector<HTMLElement>('.prose')
+  if (!bar || !body) return
+
+  let ticking = false
+  const update = (): void => {
+    const rect = body.getBoundingClientRect()
+    const viewport = window.innerHeight
+    const total = Math.max(body.offsetHeight - viewport * 0.55, 1)
+    const travelled = Math.min(Math.max(-rect.top + viewport * 0.25, 0), total)
+    bar.style.transform = `scaleX(${travelled / total})`
+    ticking = false
+  }
+
+  const onScroll = (): void => {
+    if (ticking) return
+    ticking = true
+    window.requestAnimationFrame(update)
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
+  update()
+}
 
 installCopyButtons()
 void installMermaid()
 installToc()
 installTocReveal()
+installReadingProgress()

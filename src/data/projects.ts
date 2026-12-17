@@ -25,6 +25,10 @@ export interface Project {
   name: string
   /** One line. Shown under the name in every list row. */
   description: string
+  /** Short discipline label used by the portfolio cards. */
+  category: string
+  /** Three concrete engineering details surfaced on the home page. */
+  highlights: string[]
   tech: string[]
   year: string
   status: ProjectStatus
@@ -41,6 +45,8 @@ export const projects: Project[] = [
     name: 'Linux Performance Monitor',
     description:
       'A push-based distributed monitoring system: kernel module plus mmap zero-copy sampling, eBPF TC hooks for per-NIC traffic, gRPC and HTTP services behind a Qt6 dashboard.',
+    category: '可观测性',
+    highlights: ['mmap 零拷贝环形缓冲', 'eBPF TC 流量统计', 'gRPC 流式上报'],
     tech: ['C++', 'eBPF', 'gRPC', 'Qt6'],
     year: '2026',
     status: 'Maintained',
@@ -80,6 +86,8 @@ export const projects: Project[] = [
     name: 'Light Reactor',
     description:
       'A master-slave Reactor TCP framework for Linux and Windows: epoll / WSPoll multiplexing, length-frame codecs, timer wheels and asynchronous logging.',
+    category: '网络框架',
+    highlights: ['epoll / WSPoll 双平台', '长度前缀帧编解码', '时间轮与异步日志'],
     tech: ['C++17', 'epoll', 'CMake'],
     year: '2026',
     status: 'Maintained',
@@ -120,6 +128,8 @@ export const projects: Project[] = [
     name: 'MiniORM',
     description:
       'A small C++20 ORM: chainable query builder, entity mapping driven by reflection metadata, RAII connection pool and transactions over a native MySQL driver.',
+    category: '数据访问',
+    highlights: ['C++20 链式查询构建', '编译期实体元数据', 'RAII 连接池与事务'],
     tech: ['C++20', 'MySQL', 'CMake'],
     year: '2026',
     status: 'Archived',
@@ -159,6 +169,8 @@ export const projects: Project[] = [
     name: 'AI Cloud Storage',
     description:
       'A FastDFS-backed cloud storage service with semantic search: MD5 instant upload, resumable chunked transfer, shareable image hosting and reference-counted deduplication.',
+    category: '云存储',
+    highlights: ['MD5 秒传与分块续传', 'FastDFS 引用计数去重', 'FAISS 语义检索'],
     tech: ['FastDFS', 'FastCGI', 'FAISS', 'Docker'],
     year: '2026',
     status: 'Archived',

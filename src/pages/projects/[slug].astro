@@ -2,11 +2,11 @@
 import type { GetStaticPaths } from 'astro'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import BackLink from '../../components/BackLink.astro'
-import SectionLabel from '../../components/SectionLabel.astro'
-import { projects, type Project } from '../../data/projects'
+import ProjectVisual from '../../components/ProjectVisual.astro'
+import { sortedProjects, type Project, type ProjectStatus } from '../../data/projects'
 
 export const getStaticPaths = (() =>
-  projects.map((project) => ({
+  sortedProjects.map((project) => ({
     params: { slug: project.slug },
     props: { project },
   }))) satisfies GetStaticPaths
@@ -17,174 +17,373 @@ interface Props {
 
 const { project } = Astro.props
 const d = project.detail
+const currentIndex = sortedProjects.findIndex((item) => item.slug === project.slug)
+const nextProject = sortedProjects[(currentIndex + 1) % sortedProjects.length]
 
-/** Ordered so the page always reads the same way, whatever the data holds. */
+const statusLabel: Record<ProjectStatus, string> = {
+  'In progress': '开发中',
+  Maintained: '持续维护',
+  Archived: '已归档',
+  Experiment: '实验项目',
+}
+
 const sections = [
-  { key: 'overview', label: 'Overview', body: d?.overview },
-  { key: 'architecture', label: 'Architecture', body: d?.architecture },
-  { key: 'technical', label: 'Technical Details', body: d?.technical },
-  { key: 'challenges', label: 'Challenges', body: d?.challenges },
-  { key: 'learned', label: 'What I Learned', body: d?.learned },
+  { key: 'overview', label: '项目概览 / Overview', body: d?.overview },
+  { key: 'architecture', label: '架构 / Architecture', body: d?.architecture },
+  { key: 'technical', label: '关键实现 / Technical details', body: d?.technical },
+  { key: 'challenges', label: '难点与取舍 / Trade-offs', body: d?.challenges },
+  { key: 'learned', label: '回头看 / What I learned', body: d?.learned },
 ] as const
-
-const hasLinks = Boolean(project.github || project.demo)
 ---
 
 <BaseLayout title={project.name} description={project.description}>
-  <article class="wrap">
-    <header class="head">
-      <BackLink href="/projects" label="Projects" />
+  <article>
+    <header class="wrap project-hero">
+      <BackLink href="/projects" label="项目索引" />
 
-      <h1 class="title">{project.name}</h1>
-      <p class="summary">{project.description}</p>
+      <div class="hero-copy">
+        <p class="eyebrow">{project.category} / {project.year}</p>
+        <h1>{project.name}</h1>
+        <p class="summary">{project.description}</p>
 
-      <dl class="facts">
-        <div class="fact">
-          <dt>Year</dt>
-          <dd class="tnum">{project.year}</dd>
+        <div class="hero-actions">
+          {project.github && (
+            <a class="btn btn--primary" href={project.github} target="_blank" rel="noopener noreferrer">
+              查看 GitHub 源码
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M3 9 9 3M4 3h5v5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </a>
+          )}
+          {project.demo && (
+            <a class="btn" href={project.demo} target="_blank" rel="noopener noreferrer">打开在线 Demo</a>
+          )}
         </div>
-        <div class="fact">
-          <dt>Status</dt>
-          <dd>{project.status}</dd>
-        </div>
-        <div class="fact fact--wide">
-          <dt>Tech</dt>
-          <dd>{project.tech.join(' · ')}</dd>
-        </div>
-      </dl>
+      </div>
+
+      <div class="hero-visual">
+        <ProjectVisual slug={project.slug} label={`${project.name} 架构示意图`} />
+      </div>
     </header>
 
-    {
-      sections.map((section) =>
-        section.body?.length ? (
-          <section class="block">
-            <SectionLabel label={section.label} />
-            <div class="body">
-              {section.body.map((paragraph) => (
-                <p>{paragraph}</p>
-              ))}
+    <div class="wrap project-body">
+      <aside class="facts-panel" aria-label="项目基本信息">
+        <div class="fact">
+          <p class="fact-label">领域</p>
+          <p>{project.category}</p>
+        </div>
+        <div class="fact">
+          <p class="fact-label">年份</p>
+          <p class="tnum">{project.year}</p>
+        </div>
+        <div class="fact">
+          <p class="fact-label">状态</p>
+          <p><span class="status-dot" aria-hidden="true"></span>{statusLabel[project.status]}</p>
+        </div>
+        <div class="fact">
+          <p class="fact-label">技术栈</p>
+          <ul class="fact-tech">
+            {project.tech.map((item) => <li class="chip">{item}</li>)}
+          </ul>
+        </div>
+
+        {project.highlights.length > 0 && (
+          <div class="fact fact--highlights">
+            <p class="fact-label">工程重点</p>
+            <ul>
+              {project.highlights.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+        )}
+      </aside>
+
+      <div class="case-content">
+        {
+          sections.map((section) =>
+            section.body?.length ? (
+              <section class="case-section" id={section.key}>
+                <p class="eyebrow">{section.label}</p>
+                <div class="case-text">
+                  {section.body.map((paragraph) => <p>{paragraph}</p>)}
+                </div>
+              </section>
+            ) : null,
+          )
+        }
+
+        {(project.github || project.demo) && (
+          <section class="case-section source-section">
+            <p class="eyebrow">链接 / Links</p>
+            <div class="source-list">
+              {project.github && (
+                <a href={project.github} target="_blank" rel="noopener noreferrer">
+                  <span>GitHub</span>
+                  <span class="source-url">{project.github.replace('https://', '')}</span>
+                </a>
+              )}
+              {project.demo && (
+                <a href={project.demo} target="_blank" rel="noopener noreferrer">
+                  <span>Live Demo</span>
+                  <span class="source-url">{project.demo.replace('https://', '')}</span>
+                </a>
+              )}
             </div>
           </section>
-        ) : null,
-      )
-    }
-
-    {
-      hasLinks && (
-        <section class="block">
-          <SectionLabel label="Source Code" />
-          <ul class="sources">
-            {project.github && (
-              <li>
-                <a class="link" href={project.github} target="_blank" rel="noopener noreferrer">
-                  GitHub
-                </a>
-                <span class="hint">{project.github.replace('https://', '')}</span>
-              </li>
-            )}
-            {project.demo && (
-              <li>
-                <a class="link" href={project.demo} target="_blank" rel="noopener noreferrer">
-                  Demo
-                </a>
-                <span class="hint">{project.demo.replace('https://', '')}</span>
-              </li>
-            )}
-          </ul>
-        </section>
-      )
-    }
+        )}
+      </div>
+    </div>
   </article>
+
+  <nav class="wrap next-project" aria-label="下一个项目">
+    <span class="next-label">下一个项目</span>
+    <a href={`/projects/${nextProject.slug}`}>
+      <span>{nextProject.name}</span>
+      <svg width="32" height="16" viewBox="0 0 32 16" fill="none" aria-hidden="true">
+        <path d="M1 8h29M23.5 2 30 8l-6.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+    </a>
+  </nav>
 </BaseLayout>
 
 <style>
-  .head {
-    max-width: var(--measure-prose);
-    padding-top: clamp(40px, 7vw, 56px);
+  .project-hero {
+    padding-top: clamp(36px, 5vw, 60px);
   }
 
-  .title {
-    font-size: var(--fs-title);
-    font-weight: var(--fw-medium);
-    letter-spacing: var(--ls-title);
-    line-height: var(--lh-tight);
+  .hero-copy {
+    max-width: 960px;
+  }
+
+  .hero-copy h1 {
+    margin-top: var(--space-4);
+    font-family: var(--font-serif);
+    font-size: clamp(46px, 7vw, 88px);
+    font-weight: 520;
+    line-height: 0.98;
+    letter-spacing: -0.05em;
   }
 
   .summary {
-    margin-top: var(--space-3);
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
+    max-width: 64ch;
+    margin-top: var(--space-5);
+    font-size: clamp(17px, 1.6vw, 20px);
+    line-height: 1.68;
     color: var(--c-text-secondary);
   }
 
-  /* Meta as a definition list: the label column carries the hierarchy,
-     so no boxes, borders or badges are needed. */
-  .facts {
+  .hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3) var(--space-7);
+    gap: var(--space-3);
     margin-top: var(--space-6);
-    padding-top: var(--space-4);
+  }
+
+  .hero-visual {
+    margin-top: clamp(40px, 6vw, 72px);
+  }
+
+  .project-body {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 720px);
+    justify-content: space-between;
+    gap: clamp(48px, 9vw, 128px);
+    margin-top: clamp(56px, 8vw, 96px);
+    padding-top: clamp(40px, 6vw, 64px);
     border-top: 1px solid var(--c-border);
   }
 
-  .fact dt {
+  .facts-panel {
+    align-self: start;
+    position: sticky;
+    top: 96px;
+  }
+
+  .fact + .fact {
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--c-border-subtle);
+  }
+
+  .fact-label {
+    margin-bottom: 8px;
     font-family: var(--font-mono);
-    font-size: var(--fs-eyebrow);
-    letter-spacing: var(--ls-wide);
-    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.05em;
     color: var(--c-text-tertiary);
   }
 
-  .fact dd {
-    margin-top: 3px;
+  .fact > p:not(.fact-label) {
     font-size: var(--fs-small);
     color: var(--c-text);
   }
 
-  .block {
-    max-width: var(--measure-prose);
-    margin-top: var(--section-gap);
+  .status-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--c-signal);
   }
 
-  /* Reuses SectionLabel, which already carries the eyebrow style. */
-  .block :global(h2) {
-    margin-bottom: var(--space-4);
+  .fact-tech {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
-  .body p {
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
+  .fact--highlights ul {
+    display: grid;
+    gap: 9px;
+  }
+
+  .fact--highlights li {
+    position: relative;
+    padding-left: 15px;
+    font-size: 13px;
+    line-height: 1.55;
     color: var(--c-text-secondary);
   }
 
-  .body p + p {
-    margin-top: var(--space-4);
+  .fact--highlights li::before {
+    position: absolute;
+    top: 0.72em;
+    left: 0;
+    width: 6px;
+    height: 1px;
+    background: var(--c-signal);
+    content: '';
   }
 
-  .sources {
+  .case-content {
+    min-width: 0;
+  }
+
+  .case-section + .case-section {
+    margin-top: clamp(48px, 7vw, 72px);
+    padding-top: clamp(40px, 6vw, 60px);
+    border-top: 1px solid var(--c-border);
+  }
+
+  .case-section .eyebrow {
+    margin-bottom: var(--space-5);
+  }
+
+  .case-text p {
+    font-size: var(--fs-body);
+    line-height: 1.85;
+    color: var(--c-text-secondary);
+  }
+
+  .case-text p + p {
+    margin-top: var(--space-5);
+  }
+
+  .source-list {
+    border-top: 1px solid var(--c-border);
+  }
+
+  .source-list a {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--c-border);
     font-size: var(--fs-small);
+    transition: color var(--dur) var(--ease);
   }
 
-  .hint {
-    margin-left: var(--space-3);
+  .source-list a:hover {
+    color: var(--c-signal);
+  }
+
+  .source-url {
     font-family: var(--font-mono);
-    font-size: var(--fs-meta);
+    font-size: 11px;
+    color: var(--c-text-tertiary);
+    overflow-wrap: anywhere;
+  }
+
+  .next-project {
+    margin-top: clamp(72px, 10vw, 112px);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--c-border);
+  }
+
+  .next-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.05em;
     color: var(--c-text-tertiary);
   }
 
-  @media (max-width: 768px) {
-    .facts {
-      gap: var(--space-4) var(--space-6);
+  .next-project a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    margin-top: var(--space-3);
+    font-family: var(--font-serif);
+    font-size: clamp(30px, 4vw, 48px);
+    font-weight: 540;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    transition: color var(--dur) var(--ease);
+  }
+
+  .next-project a:hover {
+    color: var(--c-signal);
+  }
+
+  .next-project svg {
+    flex: none;
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .next-project a:hover svg {
+    transform: translateX(6px);
+  }
+
+  @media (max-width: 860px) {
+    .project-body {
+      grid-template-columns: 1fr;
     }
 
-    .hint {
-      display: block;
-      margin-left: 0;
-      margin-top: 2px;
+    .facts-panel {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-5);
+      padding: var(--space-5);
+      border: 1px solid var(--c-border);
+      border-radius: var(--radius-md);
+      background: var(--c-surface);
+    }
+
+    .fact + .fact {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .fact--highlights {
+      grid-column: 1 / -1;
+      padding-top: var(--space-4) !important;
+      border-top: 1px solid var(--c-border-subtle) !important;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .facts-panel {
+      grid-template-columns: 1fr;
+    }
+
+    .source-list a {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 4px;
     }
   }
 </style>

@@ -1,6 +1,5 @@
 /* ==========================================================================
-   Global base — reset, element defaults, and the small set of utilities
-   the whole site shares. Everything else lives scoped inside components.
+   Global base and shared primitives
    ========================================================================== */
 
 *,
@@ -15,31 +14,24 @@
 }
 
 html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
   -webkit-text-size-adjust: 100%;
   background-color: var(--c-bg);
 }
 
 body {
-  background-color: transparent;
+  min-height: 100vh;
+  background-color: var(--c-bg);
   color: var(--c-text);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   font-weight: var(--fw-regular);
   line-height: var(--lh-body);
-  font-feature-settings: 'cv11', 'ss01';
+  font-feature-settings: 'ss01', 'ss02';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  min-height: 100vh;
-}
-
-/* Reactive dot grid: a single canvas paints the dots and the soft halo
-   that follows the pointer. Sits above the html background, below content.
-   Drawn by src/scripts/dotgrid.ts — no gradient, no shadow. */
-.bg-dots {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
+  overflow-x: hidden;
 }
 
 h1,
@@ -48,6 +40,7 @@ h3,
 h4 {
   font-weight: var(--fw-medium);
   line-height: var(--lh-snug);
+  text-wrap: balance;
 }
 
 img,
@@ -62,9 +55,13 @@ a {
   text-decoration: none;
 }
 
-button {
+button,
+input {
   font: inherit;
   color: inherit;
+}
+
+button {
   background: none;
   border: none;
   cursor: pointer;
@@ -75,35 +72,49 @@ ol {
   list-style: none;
 }
 
-/* Numbers, dates and timings line up vertically in lists. */
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background-color: var(--c-signal);
+  color: var(--c-inverse-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-signal);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
 .tnum {
   font-variant-numeric: tabular-nums;
 }
 
-/* Selection stays inside black / white / gray. */
-::selection {
-  background-color: var(--c-text);
-  color: var(--c-bg);
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
 }
 
-:focus-visible {
-  outline: 1px solid var(--c-text);
-  outline-offset: 3px;
-  border-radius: 2px;
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--c-inverse-bg);
+  color: var(--c-inverse-text);
+  font-size: var(--fs-small);
+  transform: translateY(-160%);
+  transition: transform var(--dur) var(--ease);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+.skip-link:focus {
+  transform: translateY(0);
 }
 
-/* ---------- Layout utilities ---------- */
+/* ---------- Layout ---------- */
 
 .wrap {
   width: 100%;
@@ -112,8 +123,12 @@ ol {
   padding-inline: var(--gutter);
 }
 
-.home-col {
-  max-width: var(--measure-home);
+.wrap--narrow {
+  max-width: var(--measure-wide);
+}
+
+.section {
+  margin-top: var(--section-gap);
 }
 
 .sr-only {
@@ -128,82 +143,175 @@ ol {
   border: 0;
 }
 
-/* ---------- Page chrome ----------
-   Shared by every inner page (Projects, Blog, later Notes/About) so the
-   rhythm above a list is defined once instead of drifting page by page. */
+/* ---------- Shared text & section primitives ---------- */
 
-.page-head {
-  max-width: var(--measure-home);
-  padding-top: clamp(40px, 7vw, 56px);
-}
-
-.page-title {
-  font-size: var(--fs-title);
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-eyebrow);
   font-weight: var(--fw-medium);
-  letter-spacing: var(--ls-title);
-  line-height: var(--lh-tight);
+  line-height: 1.4;
+  letter-spacing: var(--ls-wide);
+  color: var(--c-signal);
 }
 
-.page-lede {
+.eyebrow::before {
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+
+.section-heading {
   margin-top: var(--space-3);
-  max-width: 480px;
+  font-family: var(--font-serif);
+  font-size: var(--fs-display);
+  font-weight: 540;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-display);
+}
+
+.section-lede {
+  max-width: 58ch;
+  margin-top: var(--space-4);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   color: var(--c-text-secondary);
 }
 
-/* Wider than Home's column: an archive is meant to be scanned. */
-.archive-col {
-  max-width: var(--measure-wide);
-  margin-top: clamp(40px, 6vw, 56px);
+.page-intro {
+  padding-top: clamp(56px, 9vw, 112px);
+  padding-bottom: clamp(44px, 6vw, 72px);
 }
 
-.archive-eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--fs-eyebrow);
-  letter-spacing: var(--ls-wide);
-  text-transform: uppercase;
-  color: var(--c-text-tertiary);
-  margin-bottom: var(--space-4);
+.page-title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-title);
+  font-weight: 540;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-title);
 }
 
-/* ---------- Links ----------
-   No accent color: state changes are expressed by underline contrast. */
+.page-lede {
+  max-width: 56ch;
+  margin-top: var(--space-5);
+  font-size: clamp(17px, 1.5vw, 20px);
+  line-height: 1.65;
+  color: var(--c-text-secondary);
+}
+
+/* ---------- Links, buttons, chips ---------- */
 
 .link {
   color: var(--c-text);
   text-decoration: underline;
   text-decoration-color: var(--c-border);
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: text-decoration-color var(--dur) var(--ease);
+  text-underline-offset: 4px;
+  transition:
+    color var(--dur) var(--ease),
+    text-decoration-color var(--dur) var(--ease);
 }
 
 .link:hover {
-  text-decoration-color: var(--c-text);
+  color: var(--c-signal);
+  text-decoration-color: var(--c-signal);
 }
 
-.link--soft {
+.link-soft {
   color: var(--c-text-secondary);
-  text-decoration-color: transparent;
+  transition: color var(--dur) var(--ease);
 }
 
-.link--soft:hover {
+.link-soft:hover {
   color: var(--c-text);
-  text-decoration-color: var(--c-border);
 }
 
-/* ---------- Theme switch transition ----------
-   Added by ThemeToggle for ~200ms so the whole page cross-fades,
-   then removed so hover states elsewhere stay instant. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  color: var(--c-text);
+  background: transparent;
+  transition:
+    color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
 
+.btn:hover {
+  border-color: var(--c-text);
+  transform: translateY(-1px);
+}
+
+.btn--primary {
+  border-color: var(--c-signal);
+  background: var(--c-signal);
+  color: var(--c-on-signal);
+}
+
+.btn--primary:hover {
+  border-color: var(--c-signal-hover);
+  background: var(--c-signal-hover);
+}
+
+.btn svg {
+  flex: none;
+  transition: transform var(--dur) var(--ease);
+}
+
+.btn:hover svg {
+  transform: translateX(3px);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--c-text-secondary);
+  background: transparent;
+}
+
+/* Theme switch transition */
 html.theme-anim,
 html.theme-anim *,
 html.theme-anim *::before,
 html.theme-anim *::after {
   transition:
-    background-color 200ms var(--ease),
-    border-color 200ms var(--ease),
-    color 200ms var(--ease),
-    text-decoration-color 200ms var(--ease) !important;
+    background-color 220ms var(--ease),
+    border-color 220ms var(--ease),
+    color 220ms var(--ease),
+    fill 220ms var(--ease),
+    stroke 220ms var(--ease) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
