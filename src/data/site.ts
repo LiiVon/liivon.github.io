@@ -5,7 +5,7 @@ export const site = {
   title: 'LiiVon — C++ 开发者与系统构建者',
   role: 'C++ 开发者 · 系统与基础设施',
   description:
-    '李泽（LiiVon）的个人作品集与技术博客：构建 Linux 性能监控、Reactor 网络框架、ORM 与云存储，也记录底层系统、机器人及 AI 方向的实践。',
+    '李泽（LiiVon）的个人作品集与技术博客：构建 Linux 性能监控、ROS 2 自主移动机器人、机构运动学仿真内核与 AI 云存储，也记录底层系统、机器人与 AI 方向的实践。',
   bio: '把底层系统做成能运行、能观测，也能讲清楚的东西。',
   intro:
     '我是李泽（LiiVon），专注于 C++、Linux 与系统软件。这里展示我真正构建过的项目，以及每一步背后的约束、取舍与实现。',
@@ -27,19 +27,19 @@ export const exploring = [
   'Modern C++',
   'eBPF',
   'Linux Internals',
-  'Compilers',
-  'ROS2',
+  'Nav2 / SLAM',
+  'Motion Planning',
   'AI Systems',
 ] as const
 
 export const workingPrinciples = [
   {
     title: '先理解边界，再选择抽象',
-    body: '零拷贝、无锁缓冲与协议契约不是术语，而是对延迟、稳定性和复杂度的明确取舍。',
+    body: '零拷贝、安全边界和数值求解不是术语，而是对延迟、可靠性与复杂度的明确取舍。',
   },
   {
     title: '从内核一路做到界面',
-    body: '既关心内核态缓冲区与 epoll Reactor，也在意数据最终如何抵达一个可用的桌面界面。',
+    body: '既关心内核采样、机器人安全链和运动学求解，也在意数据最终如何抵达可用的看板或浏览器。',
   },
   {
     title: '把问题写下来',
@@ -51,12 +51,14 @@ export const stack = [
   'C++17 / 20',
   'Linux',
   'eBPF',
-  'epoll',
   'gRPC',
-  'Qt6',
-  'CMake',
+  'ROS 2',
+  'Nav2',
+  'Gazebo',
+  'Eigen',
   'MySQL',
+  'Redis',
   'FastDFS',
-  'FAISS',
   'Docker',
+  'Qt6',
 ] as const

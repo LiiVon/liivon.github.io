@@ -1,11 +1,9 @@
 /**
- * Project archive — the single source of truth for both Home and /projects.
+ * Project archive — the single source of truth for the home page, the project
+ * index and every case-study page.
  *
- * Adding a project never requires touching any component: fill in the fields
- * below and it appears in the archive automatically.
- *
- * Keep it minimal — this file is data, not presentation. Anything the UI needs
- * to decide *how* to render belongs in the component instead.
+ * Adding a project never requires touching a component: fill in the fields
+ * below and it appears across the site automatically.
  */
 
 export type ProjectStatus = 'In progress' | 'Maintained' | 'Archived' | 'Experiment'
@@ -23,7 +21,7 @@ export interface Project {
   /** Used as the URL segment: /projects/<slug>. Must be unique. */
   slug: string
   name: string
-  /** One line. Shown under the name in every list row. */
+  /** One concise summary shown under the name in every list. */
   description: string
   /** Short discipline label used by the portfolio cards. */
   category: string
@@ -32,7 +30,7 @@ export interface Project {
   tech: string[]
   year: string
   status: ProjectStatus
-  /** Featured projects surface on the Home page. */
+  /** Featured projects sort ahead of the others. */
   featured: boolean
   github?: string
   demo?: string
@@ -44,123 +42,122 @@ export const projects: Project[] = [
     slug: 'linux-performance-monitor',
     name: 'Linux Performance Monitor',
     description:
-      'A push-based distributed monitoring system: kernel module plus mmap zero-copy sampling, eBPF TC hooks for per-NIC traffic, gRPC and HTTP services behind a Qt6 dashboard.',
+      '面向 Linux 主机的 Push 模式分布式性能监控系统：结合 /proc、内核模块 mmap 零拷贝与 eBPF TC 采集，经 gRPC 上报，最终在 Qt6 看板中实时呈现。',
     category: '可观测性',
-    highlights: ['mmap 零拷贝环形缓冲', 'eBPF TC 流量统计', 'gRPC 流式上报'],
-    tech: ['C++', 'eBPF', 'gRPC', 'Qt6'],
+    highlights: ['mmap + eBPF 混合采集', '有界队列解耦异步写库', 'ETag / 304 降低刷新开销'],
+    tech: ['C++17', 'eBPF', 'Linux Kernel', 'gRPC', 'MySQL', 'Qt6'],
     year: '2026',
     status: 'Maintained',
     featured: true,
     github: 'https://github.com/LiiVon/perf_monitor',
     detail: {
       overview: [
-        '一套面向 Linux 主机的分布式性能监控系统。目标是回答一个很朴素的问题：当一台机器开始变慢的时候，我能不能在几秒内知道是 CPU、内存、磁盘、网络里的哪一个先出了问题。',
-        '采集端是一个内核模块 + 用户态守护进程的组合，上报走 gRPC 流式推送而不是轮询拉取；聚合端把数据落库并暴露 HTTP 查询接口；最上层是一个 Qt6 写的桌面仪表盘，负责实时曲线与告警。',
+        '一套基于 eBPF 与内核模块的 Linux 服务器性能监控系统，采用 Worker 主动推送的分布式架构，覆盖 CPU、内存、磁盘、网络、软中断与主机负载等指标。',
+        '完整链路是 Worker → gRPC → Manager → MySQL / HTTP → Qt6：Worker 负责采集与上报，Manager 负责接收、缓存、持久化和查询，Qt 看板负责多主机切换与实时展示。',
       ],
       architecture: [
-        '采集层：内核模块负责 /proc 之外拿不到的细粒度指标（软中断分布、每网卡收发包），通过 mmap 把环形缓冲区直接映射到用户态，避免每次采样都做一次 copy_to_user。',
-        '网络层：eBPF 程序挂在 TC ingress / egress 钩子上，按网卡统计流量，绕开 libpcap 的抓包开销。',
-        '传输层：Agent 主动向 Collector 推送，protobuf 序列化，长连接复用；Collector 侧做聚合后再写入存储。',
-        '展示层：Qt6 Client 走 HTTP 拉取历史数据渲染曲线，同时订阅推送通道做实时刷新。',
+        '采集层：普通指标读取 /proc；CPU 统计与软中断采集下沉到内核模块并通过 mmap 共享环形缓冲区；网络流量通过挂载在 TC ingress / egress 的 eBPF 程序按网卡统计。',
+        '传输层：Worker 通过 protobuf 与 gRPC 单次推送采样数据并设置 deadline；Manager 同时提供 gRPC 查询接口与 HTTP/JSON 实时接口。',
+        '持久化层：实时接收回调只更新内存视图并写入有界队列，独立 Writer 线程将同一采样的多张表放入单个事务写入 MySQL，避免数据库抖动反压采集链路。',
+        '展示层：Qt6 桌面看板支持 Windows / Linux 构建，提供六个页面、多主机切换、曲线展示与告警，并通过请求防重、5 秒超时、304 复用和采样时间去重减少无效重绘。',
       ],
       technical: [
-        'mmap 零拷贝环形缓冲：内核态写、用户态读，用读写指针 + 内存屏障做无锁同步，避免在高采样频率下把 CPU 全花在拷贝上。',
-        'protobuf 编解码：所有上报消息统一定义为 .proto，跨语言（C++ Agent / 后续可能的 Go 组件）复用同一份 schema。',
-        'Reactor 网络模型：Collector 用 epoll 做多路复用，配合定长 + 变长帧解码器处理 TCP 粘包。',
-        '连接池与异步日志：数据库访问走 RAII 连接池；日志异步落盘，不阻塞采集主循环。',
+        'mmap 零拷贝采集与自动降级：内核态写、用户态读，避免高采样频率下反复 copy_to_user；当 mmap 或 eBPF 在当前环境不可用时回退到 /proc，保证基本监控仍然可用。',
+        '异步写库与背压控制：有界写队列隔离 gRPC 接收和 MySQL I/O；单采样事务保证跨表一致，配合连接池与 LRU 缓存控制资源占用。',
+        '实时接口优化：/api/latest 根据数据版本生成 ETag，版本未变化直接返回 304；服务端复用相同版本 JSON，避免多客户端轮询时重复序列化。',
+        '工程细节：多维度加权健康评分，统一转义 SQL 字符串，异步日志，以及收到 SIGTERM 时将队列中剩余采样写完后优雅退出。',
       ],
       challenges: [
-        '内核态稳定性是最大的约束：环形缓冲区一旦因为用户态消费不及时而写满，丢数据还是阻塞生产者，两难。最后的取舍是允许丢最旧的样本，并记录丢弃计数——监控宁可少一个点，也不能拖慢被监控的机器。',
-        'eBPF 校验器对循环和复杂逻辑极其敏感，最初版本因为一处边界判断被拒绝加载。把 per-NIC 统计改成 map 查找后才通过校验。',
-        'Qt6 主线程阻塞：早期在 UI 线程里做 HTTP 轮询，网络抖动时整个界面会卡住。改为后台线程拉取 + 信号槽投递到主线程渲染。',
+        '实时接收与持久化的速度不匹配：如果把 MySQL 写入放在 gRPC 回调线程里，一次慢查询就会拖住整条接收链路。最终用有界队列和独立 Writer 线程把两者解耦。',
+        '采集能力必须可降级：内核模块和 eBPF 带来更低的采集开销，但部署环境不一定支持。系统在初始化失败时自动回退 /proc，而不是让整个监控进程退出。',
+        '多核主机上的 UI 重绘成本很高：Qt 端早期每轮都全量刷新所有页面，后来增加请求防重、采样时间去重、304 处理和只刷新当前 Tab，界面卡顿明显减少。',
       ],
       learned: [
-        '零拷贝不是免费午餐：mmap 省掉的是拷贝开销，换来的是同步复杂度。真正难的从来不是映射内存，而是证明读写指针不会撕裂。',
-        'observability 系统的第一性原理是「观测行为本身必须比被观测对象轻一个数量级」，否则你测到的是你自己。',
-        'protobuf 的价值不在序列化快，而在 schema 成为契约——团队协作时这份契约比性能重要得多。',
+        '可观测系统自身的开销必须足够低，否则测到的首先是自己。零拷贝、缓冲和批量写入的价值都在于不干扰被观测对象。',
+        '性能优化不一定要更换技术栈。保留协议和表结构，只拆开接收与持久化、减少重复 JSON 构建和 UI 重绘，也能获得稳定的收益。',
+        '一套系统是否可靠，往往取决于失败路径：降级采集、队列排空、连接池和优雅退出，比正常路径更能决定它能否长期运行。',
       ],
     },
   },
   {
-    slug: 'light-reactor',
-    name: 'Light Reactor',
+    slug: 'transportamr',
+    name: 'TransportAMR',
     description:
-      'A master-slave Reactor TCP framework for Linux and Windows: epoll / WSPoll multiplexing, length-frame codecs, timer wheels and asynchronous logging.',
-    category: '网络框架',
-    highlights: ['epoll / WSPoll 双平台', '长度前缀帧编解码', '时间轮与异步日志'],
-    tech: ['C++17', 'epoll', 'CMake'],
+      '基于 ROS 2 Jazzy 的室内自主移动机器人系统，覆盖底盘与传感器、安全仲裁、Nav2/SLAM、Pure Pursuit / Stanley 路径跟踪、任务调度和 Gazebo 仿真闭环。',
+    category: '自主机器人',
+    highlights: ['18 个 ROS 2 包 · 94 个接口契约', '安全闸门唯一发布 /cmd_vel', 'Nav2 / SLAM / Gazebo 闭环'],
+    tech: ['ROS 2 Jazzy', 'C++17', 'Nav2', 'SLAM', 'Gazebo', 'ros2_control'],
     year: '2026',
     status: 'Maintained',
     featured: true,
-    github: 'https://github.com/LiiVon/Cpp--Reactor-Framework',
+    github: 'https://github.com/LiiVon/TransportAMR',
     detail: {
       overview: [
-        '一个用现代 C++17 从零写的 Reactor 网络框架，同时在 Linux（epoll）和 Windows（WSPoll 抽象层）上跑通。写它的起因是读完 muduo 之后想确认一件事：那些设计取舍我自己能不能重新推导一遍。',
-        '框架本身不负责任何业务逻辑，只提供事件循环、连接管理、编解码、定时器与日志这五件事，业务方注册回调即可。',
+        '一套面向室内运输场景的自主移动机器人系统，从底盘协议、传感器标准化、安全仲裁与诊断监控，一直覆盖到 Nav2 / SLAM、路径跟踪、任务调度和 Gazebo 仿真演示。',
+        '工程目标是「每层只做一件事，层间只通过明确接口通信」：纯算法与 ROS 节点分离，同一个功能只保留一条合法调用路径，让系统可以被测试、追踪和替换。',
       ],
       architecture: [
-        'Main Reactor 单独跑在一个线程里，只负责 accept 新连接；拿到连接后按 Round-Robin 派发给某个 Sub Reactor。',
-        '每个 Sub Reactor 一个线程一个 EventLoop，各自持有一个 epoll 实例，负责自己名下所有连接的读写事件。连接一旦归属某个 Loop，生命周期内不再迁移——这样绝大多数情况下不需要加锁。',
-        '跨线程唤醒靠 eventfd：其他线程投递任务时写入 eventfd，目标 Loop 在自己的 epoll 等待中被唤醒后执行任务队列。',
-        'Linux 与 Windows 的差异全部收敛到一个 Poller 抽象接口后面，上层代码零平台分支。',
+        '接口层：按 core / navigation / mission / facility / fleet / business / site 等领域拆分为 7 个纯 IDL 包，共定义 94 个 msg / srv / action 契约。',
+        '执行与安全层：robot_hardware 负责协议编解码、传输后端、运动学与 ros2_control 插件；导航、路径跟踪和遥控指令先进入 twist_mux，再通过安全闸门成为 /cmd_vel 的唯一发布者。',
+        '感知与决策层：激光与 IMU 数据经过过滤后进入 Nav2 / SLAM，底盘与 EKF 提供里程计和统一 TF；路径跟踪实现 Pure Pursuit 与 Stanley，并输出可对比的误差数据。',
+        '任务与仿真层：robot_tasks 负责订单路由、任务队列、站点序列、设施协同、充电和恢复策略；Gazebo 场景、桥接与 mock 后端用于无硬件闭环验证，诊断与故障监督持续观察整机状态。',
       ],
       technical: [
-        '定长帧解码：协议头固定长度先把包体长度读出来，再按需读取剩余字节，从根本上解决 TCP 粘包拆包，而不是靠分隔符猜。',
-        '非阻塞写缓冲：发送不直接 write，先进应用层输出缓冲；只在 socket 可写且缓冲非空时才冲刷，并对 EAGAIN 做正确退让。',
-        '时间轮定时器：O(1) 插入与到期检查，替代每次循环遍历一遍所有定时任务的朴素做法。',
-        '异步日志：双缓冲队列，前台线程只做格式化和入队，后台线程负责真正落盘，避免磁盘抖动拖慢事件循环。',
-        '优雅关闭：连接引用计数 + 状态机，保证析构时既不丢未发送完的数据，也不会 use-after-free。',
+        '安全链收敛：/cmd_vel/nav2、/cmd_vel/tracking、/cmd_vel/teleop 先进入 /cmd_vel/muxed，再由安全闸门统一发布 /cmd_vel；急停与解除严格分离，遥控 deadman 超时 200ms 自动发零速。',
+        '可验证的导航：mock 后端启用 /odom 反馈仿真，导航必须产生真实位移，否则宁可失败也不返回假成功；路径跟踪实验输出 CSV / JSON 误差结果，用于比较 Pure Pursuit 与 Stanley。',
+        '任务与业务编排：mission_runner 用行为树组合导航动作、站点序列、设施预约、充电、暂停恢复与故障恢复；业务订单最终路由到统一工作流，并可通过 HTTP 操作台提交和追踪。',
+        '工程约束：包内统一按 model / workflow / behavior / policy / routing / report / core 等目录分层，节点只负责装配，算法放在 core；check_conventions.py 对命名和目录约定执行门禁检查。',
       ],
       challenges: [
-        '对象生命周期是 Reactor 里最难的部分。连接可能在任意时刻被对端关闭，而此刻事件循环里可能正持有它的裸指针。最后用 shared_ptr 管理连接、回调里传弱引用兜底，并在析构路径上严格区分「主动关闭」和「被动关闭」。',
-        '跨平台抽象踩过一次坑：Windows 下 WSPoll 与 select 的行为边界不一致，抽象层如果照搬 epoll 语义会失真。改成只暴露「注册 / 等待 / 返回就绪列表」最小接口后才干净。',
-        '一开始为了「性能」把业务回调设计成裸函数指针，写完发现可读性和可测试性都很差，改回 std::function 后每秒请求数几乎没有下降——过早优化的典型反例。',
+        '机器人系统最容易失控的地方是命令来源过多：导航、跟踪、遥控和恢复逻辑都可能发速度。项目把所有速度命令收进仲裁与安全闸门，让 /cmd_vel 只有一个合法发布者。',
+        '真实硬件、mock 与 Gazebo 的行为必须一致：通过统一接口、可切换后端和里程计反馈仿真，让同一套任务和导航链路能在没有底盘的情况下完成回归测试。',
+        '大工程很难靠记忆维护：18 个包、跨域接口和多种运行模式必须靠明确的分层、命名与检查脚本约束，避免业务逻辑散落到节点入口里。',
       ],
       learned: [
-        '理解一个框架的最好方式是把它重写一遍：读 muduo 时觉得理所当然的设计，自己写的时候全是一次次权衡。',
-        '「一个 Loop 一个线程」的真正价值不是并行，而是把锁从代码里删掉。',
-        '优雅关闭不是一个函数，是一条贯穿整个生命周期的状态机。能优雅关机的系统，才是真的理解了资源管理。',
+        '接口先行比先写节点更重要：先把消息、服务、Action 和唯一调用路径定清楚，后续的导航、任务和仿真才能并行演进。',
+        '安全不是附加模块，而是系统结构的一部分。仲裁、安全闸门和单一发布者让急停、限速和遥控切换都有确定行为。',
+        '仿真的价值不只是展示，而是让导航、任务编排和故障恢复拥有可重复、可观测的验证环境。',
       ],
     },
   },
   {
-    slug: 'miniorm',
-    name: 'MiniORM',
+    slug: 'kine',
+    name: 'Kine',
     description:
-      'A small C++20 ORM: chainable query builder, entity mapping driven by reflection metadata, RAII connection pool and transactions over a native MySQL driver.',
-    category: '数据访问',
-    highlights: ['C++20 链式查询构建', '编译期实体元数据', 'RAII 连接池与事务'],
-    tech: ['C++20', 'MySQL', 'CMake'],
+      '不依赖 CAD 内核的轻量级机构运动学仿真内核：支持 16 种运动副、Newton + SVD/LM 求解、BVH 干涉检查、曲线报表与离线 Web 播放器。',
+    category: '运动学仿真',
+    highlights: ['16 种运动副 · 6 自由度刚体', 'Newton + SVD / LM 求解器', 'BVH 干涉检查与 Web 播放器'],
+    tech: ['C++17', 'Eigen', 'SVD / LM', 'BVH', 'CMake', 'Canvas 2D'],
     year: '2026',
-    status: 'Archived',
+    status: 'Maintained',
     featured: true,
-    github: 'https://github.com/LiiVon/MiniORM',
+    github: 'https://github.com/LiiVon/Kine',
     detail: {
       overview: [
-        '一个不到两千行的 C++20 ORM。动机很直接：想弄清楚 Java 里注解驱动的实体映射，在没有反射的语言里该怎么做。',
-        '没有宏魔法黑箱，也不追求覆盖 SQL 全集——只做最常用的增删改查、链式条件构造、事务和连接池，目标是代码读得懂。',
+        'Kine 是一个轻量级的机构运动学仿真内核，用于定义刚体与运动副、施加驱动、求解机构在时域上的位置 / 速度 / 加速度，并继续完成干涉检查、曲线绘制、报表导出和可视化播放。',
+        '它不依赖任何 CAD 内核，既可以作为静态库嵌入机器人或机构仿真工程，也可以作为独立 CLI 使用；内置四连杆算例可直接与解析解对比。',
       ],
       architecture: [
-        '元数据层：用一套轻量宏把「字段 → 列名、字段 → 类型」登记到编译期可查的表里，模拟反射元数据。',
-        '表达式层：链式查询构造器积累条件节点，最终一次性序列化成 SQL 字符串与绑定参数列表。',
-        '连接层：RAII 连接池，借出即构造、析构即归还，异常路径也不会泄漏连接。',
-        '映射层：拿到结果集后按元数据逐列回填到对象字段，类型转换失败时给出明确错误而不是静默截断。',
+        'core：纯数据契约、SO(3) 与位姿数学、16 种关节约束、自由度统计和求解器，只依赖 Eigen，不依赖宿主环境。',
+        'host shim：用最小实现替代 CAD 宿主提供几何、装配、文档对象、表达式与事务能力，负责把业务对象翻译成求解输入。',
+        'motion：单位换算、装配约束推副、BVH 干涉检查、曲线采样、JSON 序列化、HTML 报表和跨帧结果组织。',
+        'app 与 web：CLI 提供 solve / dof / fourbar / interference / bench 等入口；零依赖 Canvas 2D 播放器支持时间轴、倍速、轨迹和刚体速度曲线。',
       ],
       technical: [
-        '链式 API：每个条件方法返回自身引用，条件以 AST 形式暂存，最后统一编译成 WHERE 子句，而不是每一步都拼字符串。',
-        '参数绑定：所有用户数据都以预处理语句的参数形式下发，从根上避免 SQL 注入，顺带解决转义问题。',
-        'RAII 连接池：Guard 对象在栈上持有连接，作用域结束或抛异常时自动归还。',
-        '事务作用域：Begin / Commit / Rollback 包在一个 Transaction 对象里，析构时若未提交则自动回滚。',
+        '运动学建模：刚体支持 6 自由度位置与单位四元数；关节覆盖 8 种低副、3 种高副和 5 种耦合副，驱动函数支持常量、线性、余弦、周期、多项式、表格和用户表达式。',
+        '时域求解：每帧组装关节残差与雅可比，先用 Newton + SVD 伪逆求最小范数步并获得秩信息，迭代超限或未收敛时降级为 LM 阻尼最小二乘；速度由线性方程求解，加速度由速度中心差分得到。',
+        '规模与干涉：自动按连通分量拆分子机构并合并结果；干涉检查使用 BVH 粗筛加三角形精确求交，支持多帧并行和取消。',
+        '结果消费与工程化：单次求解可同时导出 CSV、JSON、HTML 报表并生成机构文件；还包含静态注册、事务撤销、状态传播、单位换算、跨平台 CMake 构建和自写断言测试框架。',
       ],
       challenges: [
-        'C++ 没有语言级反射，最大的取舍就是宏写到什么程度。写多了就是黑箱，写少了就要求用户手写大量样板。最后把宏收敛到一行 REGISTER 声明。',
-        '类型系统的边界很难处理：MySQL 的 DATETIME、DECIMAL、NULL 映射到 C++ 都不是一一对应。NULL 尤其麻烦，逼着我引入了 optional 语义。',
-        '拼接 SQL 时最初的写法存在注入风险，意识到之后整个重写为参数绑定版本——这是这个项目里最有价值的一次返工。',
+        '既要像 CAD Motion 一样具备装配与文档能力，又不能让求解器绑死在 CAD 内核上。最终把宿主能力压缩为 host shim，让 core 求解器只接收纯数据结构。',
+        '纯 Newton 迭代在奇异位形或坏初值下容易失败：使用 SVD 处理冗余和降秩，再以 LM 作为收敛失败时的降级路径，并把迭代、降级、降秩和耗时写入统计。',
+        '碰撞检查如果每帧对所有三角形做全量求交会非常慢：先用 BVH 缩小候选对，再做三角形精确求交，并按帧并行，才把批量仿真的时间压到可用范围。',
       ],
       learned: [
-        'ORM 的本质困难不是生成 SQL，而是在两种类型系统之间做「有损但有明确定义」的翻译。',
-        'RAII 让错误处理的代码几乎消失：不是因为我处理得好，而是因为析构函数替我处理了。',
-        '没有反射的语言里，编译期元数据能走多远，取决于你愿意把多少约定写进宏。',
+        '一个可复用仿真内核的关键不是功能数量，而是依赖方向：core 不知道 CAD、ROS 或 UI，结果才能被 CLI、静态库和 Web 播放器共同消费。',
+        '数值求解器必须允许失败并记录失败：降级策略、求解统计和可重复的四连杆基准比「永远返回成功」更有工程价值。',
+        '把求解、检查、导出和可视化拆成独立阶段，既能分别测试，也能让每个阶段只关心自己的数据契约。',
       ],
     },
   },
@@ -168,53 +165,53 @@ export const projects: Project[] = [
     slug: 'ai-cloud-storage',
     name: 'AI Cloud Storage',
     description:
-      'A FastDFS-backed cloud storage service with semantic search: MD5 instant upload, resumable chunked transfer, shareable image hosting and reference-counted deduplication.',
-    category: '云存储',
-    highlights: ['MD5 秒传与分块续传', 'FastDFS 引用计数去重', 'FAISS 语义检索'],
-    tech: ['FastDFS', 'FastCGI', 'FAISS', 'Docker'],
+      '基于 C++17 与 FastCGI 的私有云文件平台：支持 2GB 分片续传、MD5 秒传、FastDFS 引用计数去重、React 前端与 FAISS 语义检索。',
+    category: 'AI 云存储',
+    highlights: ['20MB 分片续传 · 2GB 上限', 'FastDFS + Redis 引用计数去重', 'DashScope + FAISS 语义检索'],
+    tech: ['C++17', 'FastCGI', 'FastDFS', 'MySQL', 'Redis', 'React', 'FAISS', 'Docker'],
     year: '2026',
-    status: 'Archived',
+    status: 'Maintained',
     featured: false,
-    github: 'https://github.com/LiiVon/AI_YunCunChu',
+    github: 'https://github.com/LiiVon/AI_Cloud_Storage',
     detail: {
       overview: [
-        '一个自建网盘服务，底层用 FastDFS 做分布式文件存储，上层用 FastCGI 提供 HTTP 接口。除了常规的上传下载，还挂了一个向量检索模块，可以按语义找图片。',
-        '完整的 Docker 化部署，包含 tracker、storage、nginx、应用服务与向量索引组件。',
+        'AI 云存储是一个可私有部署的私有云文件管理平台：后端使用 C++17 + FastCGI prefork 进程池，前端使用 React 18 + Tailwind CSS，存储与缓存依赖 FastDFS、MySQL 和 Redis。',
+        '除了上传下载、秒传、分片断点续传、分享广场、分享小组与图床，系统还接入了视觉理解与文本向量化：上传后异步生成文件描述，再用自然语言做语义搜索。',
       ],
       architecture: [
-        '存储层：FastDFS 的 tracker 负责调度，storage 节点负责实际落盘并支持横向扩容。',
-        '接口层：FastCGI 进程池处理 HTTP 请求，nginx 做反向代理与静态资源直出。',
-        '秒传层：上传前先算 MD5，服务端若已存在同哈希文件则直接建立引用，跳过传输。',
-        '检索层：图片入库时提取特征向量写入 FAISS 索引，查询时按向量相似度召回。',
+        '四个 Docker 容器：acs_gateway 承载 nginx、HTTPS、React 静态资源和 FastDFS tracker / storage；acs_app 运行 FastCGI 业务服务；acs_mysql 与 acs_redis 只通过内部服务名访问。',
+        '后端分层：FcgiServer → Router → Middleware 链 → Handler → Service → MysqlPool / RedisPool / FdfsWrapper / AiService，依赖保持单向，入口不直接处理业务细节。',
+        '文件链路：nginx 将 /api/* 反向代理到 acs_app:18080，FastDFS 负责文件实体存储并通过 /group1/... 直出；MD5 去重、引用计数和用户文件关系由 MySQL 与 Redis 协同维护。',
+        'AI 链路：上传成功后投递异步 AI 任务，使用 DashScope qwen-vl / text-embedding 生成描述与向量，再写入 FAISS 索引供自然语言检索；AI Key 按用户独立配置。',
       ],
       technical: [
-        'MD5 秒传：客户端先传哈希，服务端命中则立即返回，网络开销降到一次往返。',
-        '断点续传：大文件分片上传，服务端记录已到达分片的偏移量，断开后从断点继续。',
-        '引用计数去重：同一份文件被多个用户引用时只存一份，引用计数归零后才真正删除。',
-        'FAISS 向量索引：把图片embedding 后的向量做相似度检索，实现「找相似图」而不是只能按文件名搜。',
+        '大文件与秒传：普通上传支持 multipart，大文件按 20MB 分片、单文件上限 2GB，Redis 记录已到达分片以支持断点续传；MD5 命中后只增加引用计数并复用已有文件实体。',
+        '安全的删除语义：file_info.count 记录文件实体被多少用户持有，秒传、分享和转存都复用同一实体；删除时计数递减，只有归零才执行 FastDFS 物理删除，并用原子操作避免并发重复删除。',
+        '认证与分享：密码采用 PBKDF2 加盐哈希并兼容存量 MD5 透明升级；登录 Token 存 Redis 并带 24 小时 TTL；分享支持全站广场、下载排行和小组三态可见范围。',
+        '部署与质量：Docker Compose v2 多阶段构建，启动顺序由 healthcheck + depends_on 保证；GitHub Actions 执行 build-and-test，并在 tag 时构建镜像。',
       ],
       challenges: [
-        '引用计数与删除之间的竞态是最隐蔽的 bug 来源：两个用户同时删除同一份文件的最后一个引用，会重复触发物理删除。最后用一个原子操作包裹计数递减，而不是先读后写。',
-        'FastCGI 进程模型要求每个进程自行管理数据库连接，进程数一多连接池就被打散了，需要在进程数和每进程连接数之间找平衡。',
-        '向量索引持久化：FAISS 索引不像数据库那样天然支持增量落盘，早期版本重启后要全量重建，后来改成定期快照 + 增量追加。',
+        '去重系统里删除比写入危险：多个用户共享同一文件时，任何一次普通删除都不应删掉物理文件。最终用引用计数加原子递减解决竞态，归零后才触发 FastDFS 删除。',
+        'FastCGI prefork 把连接池打散到每个 worker 进程：进程太少吞吐不足，太多则每进程连接数十倍膨胀，需要在进程数与单进程连接上限之间取平衡。',
+        'AI 能力不能阻塞上传：视觉描述与向量化依赖外部模型服务，耗时和稳定性都不可控，因此通过任务队列异步执行；FAISS 索引则通过快照加增量维护，避免重启时全量重建。',
       ],
       learned: [
-        '分布式文件系统最难的不是存，而是「什么时候可以安全地删」——去重系统里，删除比写入危险得多。',
-        '秒传本质是用哈希换带宽，它成立的前提是哈希冲突的概率远低于磁盘出错的概率。',
-        '把 AI 能力挂到传统后端上时，异步化比模型精度更影响体验：入库流程必须和上传流程解耦。',
+        '把 AI 接入传统后端时，异步队列和可观测的失败重试比更换模型更影响整体体验：上传主链路必须始终快速、确定。',
+        '云存储的核心不是「把文件写进去」，而是定义文件实体、用户引用和分享关系之间的生命周期，尤其是什么时候可以安全删除。',
+        '容器化不是最后一步打包，而是把服务边界、健康检查、启动顺序和持久卷一起设计清楚。',
       ],
     },
   },
 ]
 
-/** Featured first, then newest first. Powers both the Home snippet and the archive. */
+/** Featured first, preserving the curated order above. */
 export const sortedProjects: Project[] = [...projects].sort((a, b) => {
   if (a.featured !== b.featured) return a.featured ? -1 : 1
   return b.year.localeCompare(a.year)
 })
 
-export const featuredProjects = sortedProjects.filter((p) => p.featured)
+export const featuredProjects = sortedProjects.filter((project) => project.featured)
 
 export function getProject(slug: string): Project | undefined {
-  return projects.find((p) => p.slug === slug)
+  return projects.find((project) => project.slug === slug)
 }

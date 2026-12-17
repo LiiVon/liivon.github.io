@@ -27,7 +27,7 @@ const uid = `pv-${slug}`
       slug === 'linux-performance-monitor' && (
         <>
           <text x="30" y="29" class="label strong">PERF_MONITOR</text>
-          <text x="650" y="29" text-anchor="end" class="label tiny">kernel → collector → UI</text>
+          <text x="650" y="29" text-anchor="end" class="label tiny">worker → gRPC → manager → Qt</text>
 
           <g class="node node--accent">
             <rect x="28" y="78" width="136" height="104" rx="12" />
@@ -48,28 +48,28 @@ const uid = `pv-${slug}`
           <g class="node">
             <rect x="212" y="132" width="112" height="94" rx="12" />
             <circle cx="236" cy="162" r="7" class="status-dot" />
-            <text x="252" y="166" class="label strong">Agent</text>
+            <text x="252" y="166" class="label strong">Worker</text>
             <text x="228" y="191" class="label tiny">sampler loop</text>
-            <text x="228" y="207" class="label tiny">protobuf</text>
+            <text x="228" y="207" class="label tiny">protobuf push</text>
           </g>
 
           <g class="node node--accent">
             <rect x="374" y="116" width="136" height="126" rx="12" />
-            <text x="390" y="143" class="label strong">Collector</text>
-            <text x="390" y="161" class="label tiny">epoll reactor</text>
+            <text x="390" y="143" class="label strong">Manager</text>
+            <text x="390" y="161" class="label tiny">gRPC + HTTP API</text>
             <path d="M390 178H488M390 196H470M390 214H484" class="mini-bars" />
           </g>
 
           <g class="node">
-            <rect x="390" y="286" width="120" height="48" rx="10" />
-            <text x="450" y="307" text-anchor="middle" class="label strong">Storage</text>
-            <text x="450" y="322" text-anchor="middle" class="label tiny">history series</text>
+            <rect x="382" y="286" width="136" height="48" rx="10" />
+            <text x="450" y="307" text-anchor="middle" class="label strong">MySQL</text>
+            <text x="450" y="322" text-anchor="middle" class="label tiny">writer thread · tx</text>
           </g>
 
           <g class="node">
             <rect x="560" y="116" width="92" height="126" rx="12" />
             <text x="606" y="143" text-anchor="middle" class="label strong">Qt6 UI</text>
-            <text x="606" y="161" text-anchor="middle" class="label tiny">live chart</text>
+            <text x="606" y="161" text-anchor="middle" class="label tiny">6 tabs · cache</text>
             <path d="M574 202l14-10 12 14 14-25 12 8 12-18" class="chart-line" />
             <circle cx="638" cy="171" r="3" class="status-dot" />
           </g>
@@ -77,130 +77,145 @@ const uid = `pv-${slug}`
           <path d="M164 126 C188 126 188 168 212 168" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
           <path d="M164 292 C192 292 184 206 212 206" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
           <path d="M324 178H374" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <text x="349" y="166" text-anchor="middle" class="label tiny">gRPC stream</text>
+          <text x="349" y="166" text-anchor="middle" class="label tiny">gRPC</text>
           <path d="M510 196 C510 240 510 252 510 286" class="line" marker-end={`url(#${uid}-arrow)`} />
-          <text x="520" y="250" class="label tiny">write</text>
+          <text x="520" y="250" class="label tiny">bounded queue</text>
           <path d="M510 166H560" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
           <text x="535" y="154" text-anchor="middle" class="label tiny">HTTP</text>
-          <text x="30" y="376" class="label tiny">sampling path avoids copy_to_user · drops oldest when full</text>
+          <text x="30" y="376" class="label tiny">ETag / 304 · /proc fallback · graceful SIGTERM drain</text>
         </>
       )
     }
 
     {
-      slug === 'light-reactor' && (
+      slug === 'transportamr' && (
         <>
-          <text x="30" y="29" class="label strong">LIGHT_REACTOR</text>
-          <text x="650" y="29" text-anchor="end" class="label tiny">one loop · many channels</text>
+          <text x="30" y="29" class="label strong">TRANSPORT_AMR</text>
+          <text x="650" y="29" text-anchor="end" class="label tiny">ROS 2 Jazzy · 18 packages · 94 contracts</text>
+
+          <g class="node node--accent">
+            <rect x="238" y="62" width="204" height="62" rx="12" />
+            <text x="340" y="88" text-anchor="middle" class="label strong">mission_runner</text>
+            <text x="340" y="107" text-anchor="middle" class="label tiny">orders · tasks · charging · recovery</text>
+          </g>
 
           <g class="node">
-            <rect x="28" y="92" width="148" height="82" rx="12" />
-            <text x="44" y="119" class="label strong">Socket</text>
-            <text x="44" y="139" class="label tiny">length-frame codec</text>
-            <path d="M44 153H158" class="mini-bars" />
+            <rect x="30" y="150" width="130" height="66" rx="12" />
+            <text x="95" y="177" text-anchor="middle" class="label strong">Nav2 / SLAM</text>
+            <text x="95" y="196" text-anchor="middle" class="label tiny">goals · maps · plan</text>
           </g>
           <g class="node">
-            <rect x="28" y="224" width="148" height="82" rx="12" />
-            <text x="44" y="251" class="label strong">Multiplexer</text>
-            <text x="44" y="271" class="label tiny">epoll / WSPoll</text>
-            <circle cx="54" cy="289" r="4" class="status-dot" />
-            <circle cx="72" cy="289" r="4" class="status-dot muted" />
-            <circle cx="90" cy="289" r="4" class="status-dot" />
+            <rect x="174" y="150" width="126" height="66" rx="12" />
+            <text x="237" y="177" text-anchor="middle" class="label strong">tracking</text>
+            <text x="237" y="196" text-anchor="middle" class="label tiny">Pure Pursuit / Stanley</text>
+          </g>
+          <g class="node">
+            <rect x="314" y="150" width="82" height="66" rx="12" />
+            <text x="355" y="177" text-anchor="middle" class="label strong">teleop</text>
+            <text x="355" y="196" text-anchor="middle" class="label tiny">deadman 200ms</text>
           </g>
 
           <g class="node node--accent">
-            <rect x="248" y="132" width="174" height="136" rx="18" />
-            <text x="335" y="163" text-anchor="middle" class="label strong">Reactor Loop</text>
-            <circle cx="335" cy="216" r="35" class="loop-ring" />
-            <path d="M335 181a35 35 0 0 1 30 52" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-            <path d="M300 216a35 35 0 0 1 61-26" class="line" marker-end={`url(#${uid}-arrow)`} />
-            <text x="335" y="220" text-anchor="middle" class="label tiny strong">poll()</text>
+            <rect x="442" y="150" width="88" height="66" rx="12" />
+            <text x="486" y="177" text-anchor="middle" class="label strong">twist_mux</text>
+            <text x="486" y="196" text-anchor="middle" class="label tiny">arbitrate</text>
+          </g>
+          <g class="node node--accent">
+            <rect x="552" y="150" width="100" height="66" rx="12" />
+            <text x="602" y="177" text-anchor="middle" class="label strong">Safety Gate</text>
+            <text x="602" y="196" text-anchor="middle" class="label tiny">only /cmd_vel</text>
           </g>
 
           <g class="node">
-            <rect x="496" y="78" width="156" height="72" rx="12" />
-            <text x="512" y="104" class="label strong">Worker Pool</text>
-            <text x="512" y="123" class="label tiny">task / event handoff</text>
-            <path d="M512 136H634" class="mini-bars" />
-          </g>
-          <g class="node">
-            <rect x="496" y="184" width="156" height="72" rx="12" />
-            <text x="512" y="210" class="label strong">Timer Wheel</text>
-            <text x="512" y="229" class="label tiny">O(1) tick buckets</text>
-            <circle cx="628" cy="242" r="14" class="timer-ring" />
-            <path d="M628 242v-8M628 242l6 4" class="timer-hand" />
-          </g>
-          <g class="node">
-            <rect x="496" y="292" width="156" height="66" rx="12" />
-            <text x="512" y="318" class="label strong">Async Logger</text>
-            <text x="512" y="337" class="label tiny">off the event loop</text>
+            <rect x="442" y="276" width="210" height="72" rx="12" />
+            <text x="458" y="303" class="label strong">ros2_control</text>
+            <text x="458" y="322" class="label tiny">chassis driver · kinematics</text>
+            <text x="458" y="337" class="label tiny">Gazebo / UDP backend</text>
           </g>
 
-          <path d="M176 132 C218 132 214 176 248 176" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M176 266 C218 266 214 222 248 222" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M422 178 C464 178 458 116 496 116" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M422 214H496" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M422 234 C464 234 462 306 496 306" class="line" marker-end={`url(#${uid}-arrow)`} />
-          <text x="334" y="366" text-anchor="middle" class="label tiny">Linux first · Windows port keeps the same channel contract</text>
+          <g class="node">
+            <rect x="30" y="276" width="270" height="72" rx="12" />
+            <text x="46" y="303" class="label strong">perception + localization</text>
+            <text x="46" y="322" class="label tiny">LiDAR · IMU · laser filters</text>
+            <text x="46" y="337" class="label tiny">EKF + single TF source</text>
+          </g>
+
+          <path d="M276 124 C170 124 116 136 95 150" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M350 124 C300 134 250 140 237 150" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M95 216V238H486V216" class="line" stroke-dasharray="4 5" />
+          <path d="M237 216V238" class="line" />
+          <path d="M355 216V238" class="line" />
+          <path d="M486 238V220" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M530 183H552" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M602 216V276" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M95 276V220" class="line" stroke-dasharray="4 5" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M237 276V220" class="line" stroke-dasharray="4 5" marker-end={`url(#${uid}-arrow)`} />
+          <text x="30" y="379" class="label tiny">one legal command path · safety stop/clear separated · mock and Gazebo share the same interfaces</text>
         </>
       )
     }
 
     {
-      slug === 'miniorm' && (
+      slug === 'kine' && (
         <>
-          <text x="30" y="29" class="label strong">MINI_ORM</text>
-          <text x="650" y="29" text-anchor="end" class="label tiny">type-safe query composition</text>
+          <text x="30" y="29" class="label strong">KINE</text>
+          <text x="650" y="29" text-anchor="end" class="label tiny">mechanism → constraints → solve → consume</text>
 
           <g class="node">
-            <rect x="28" y="88" width="144" height="72" rx="12" />
-            <text x="44" y="115" class="label strong">Entity&lt;T&gt;</text>
-            <text x="44" y="135" class="label tiny">REGISTER metadata</text>
+            <rect x="28" y="72" width="146" height="78" rx="12" />
+            <text x="44" y="99" class="label strong">Mechanism JSON</text>
+            <text x="44" y="119" class="label tiny">bodies · 16 joints</text>
+            <text x="44" y="135" class="label tiny">drivers · frames</text>
           </g>
           <g class="node">
-            <rect x="28" y="190" width="144" height="78" rx="12" />
-            <text x="44" y="217" class="label strong">Query&lt;T&gt;</text>
-            <text x="44" y="237" class="label tiny">.where().order()</text>
-            <path d="M44 249h32M84 249h50" class="mini-bars" />
+            <rect x="28" y="194" width="146" height="82" rx="12" />
+            <text x="44" y="221" class="label strong">host shim</text>
+            <text x="44" y="241" class="label tiny">geometry · assembly</text>
+            <text x="44" y="257" class="label tiny">document · transaction</text>
           </g>
 
           <g class="node node--accent">
-            <rect x="230" y="122" width="154" height="122" rx="14" />
-            <text x="307" y="151" text-anchor="middle" class="label strong">AST</text>
-            <text x="307" y="170" text-anchor="middle" class="label tiny">deferred expression</text>
-            <rect x="252" y="187" width="110" height="34" rx="7" class="inner-node" />
-            <text x="307" y="208" text-anchor="middle" class="label tiny strong">compile to WHERE</text>
+            <rect x="226" y="102" width="184" height="158" rx="16" />
+            <text x="318" y="130" text-anchor="middle" class="label strong">core solver</text>
+            <text x="318" y="148" text-anchor="middle" class="label tiny">constraints + drive equations</text>
+            <rect x="246" y="164" width="144" height="34" rx="7" class="inner-node" />
+            <text x="318" y="185" text-anchor="middle" class="label tiny strong">Newton + SVD pseudoinverse</text>
+            <rect x="246" y="208" width="144" height="32" rx="7" class="inner-signal" />
+            <text x="318" y="228" text-anchor="middle" class="label tiny signal-text">fallback → LM damping</text>
           </g>
 
           <g class="node">
-            <rect x="450" y="98" width="202" height="90" rx="12" />
-            <text x="468" y="126" class="label strong">Prepared SQL</text>
-            <text x="468" y="147" class="label tiny">SELECT · FROM · WHERE ?</text>
-            <text x="468" y="166" class="label tiny">bound parameters, no concat</text>
+            <rect x="470" y="66" width="182" height="72" rx="12" />
+            <text x="486" y="93" class="label strong">frames + stats</text>
+            <text x="486" y="113" class="label tiny">pose · velocity · acceleration</text>
+            <text x="486" y="128" class="label tiny">iterations · rank · fallbacks</text>
           </g>
-
-          <g class="node node--accent">
-            <rect x="450" y="236" width="202" height="84" rx="12" />
-            <text x="468" y="264" class="label strong">MySQL Driver</text>
-            <text x="468" y="284" class="label tiny">connection pool · RAII</text>
-            <rect x="468" y="296" width="62" height="10" rx="5" class="inner-signal" />
-            <rect x="536" y="296" width="46" height="10" rx="5" class="inner-node" />
-            <rect x="588" y="296" width="46" height="10" rx="5" class="inner-node" />
+          <g class="node">
+            <rect x="470" y="164" width="182" height="72" rx="12" />
+            <text x="486" y="191" class="label strong">interference</text>
+            <text x="486" y="211" class="label tiny">BVH broad phase</text>
+            <text x="486" y="226" class="label tiny">triangle exact · parallel</text>
+          </g>
+          <g class="node">
+            <rect x="470" y="262" width="182" height="72" rx="12" />
+            <text x="486" y="289" class="label strong">consume</text>
+            <text x="486" y="309" class="label tiny">CSV · JSON · HTML report</text>
+            <text x="486" y="324" class="label tiny">Canvas 2D web player</text>
           </g>
 
           <g class="node">
-            <rect x="230" y="286" width="154" height="68" rx="12" />
-            <text x="307" y="312" text-anchor="middle" class="label strong">Transaction</text>
-            <text x="307" y="332" text-anchor="middle" class="label tiny">commit / rollback scope</text>
+            <rect x="226" y="292" width="184" height="58" rx="12" />
+            <text x="318" y="317" text-anchor="middle" class="label strong">motion layer</text>
+            <text x="318" y="335" text-anchor="middle" class="label tiny">units · assembly inference · serialization</text>
           </g>
 
-          <path d="M172 124 C200 124 202 156 230 156" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M172 230 C202 230 200 204 230 204" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M384 174 C418 174 416 143 450 143" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M551 188V236" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M384 230 C420 230 414 306 450 286" class="line" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M307 286V244" class="line" marker-end={`url(#${uid}-arrow)`} />
-          <text x="307" y="382" text-anchor="middle" class="label tiny">destructor closes the loop: rollback on scope exit, return connection to pool</text>
+          <path d="M174 112 C198 112 204 146 226 146" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M174 234 C198 234 204 196 226 196" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M410 150 C438 150 442 104 470 104" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M410 204 C438 204 442 200 470 200" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M318 260V292" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M410 316 C438 316 442 298 470 298" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <text x="30" y="380" class="label tiny">6-DOF bodies · 8 lower / 3 higher / 5 coupled joints · sub-mechanism split · optional cancellation</text>
         </>
       )
     }
@@ -209,58 +224,65 @@ const uid = `pv-${slug}`
       slug === 'ai-cloud-storage' && (
         <>
           <text x="30" y="29" class="label strong">AI_CLOUD_STORAGE</text>
-          <text x="650" y="29" text-anchor="end" class="label tiny">upload once · find by meaning</text>
+          <text x="650" y="29" text-anchor="end" class="label tiny">React → nginx → FastCGI prefork → data + AI</text>
 
           <g class="node">
-            <rect x="28" y="149" width="104" height="96" rx="12" />
-            <text x="80" y="183" text-anchor="middle" class="label strong">Client</text>
-            <text x="80" y="204" text-anchor="middle" class="label tiny">chunk upload</text>
-            <path d="M48 223H112" class="mini-bars" />
+            <rect x="28" y="132" width="106" height="104" rx="12" />
+            <text x="81" y="169" text-anchor="middle" class="label strong">Browser</text>
+            <text x="81" y="190" text-anchor="middle" class="label tiny">React 18</text>
+            <text x="81" y="207" text-anchor="middle" class="label tiny">chunk · MD5</text>
+            <path d="M49 220H113" class="mini-bars" />
+          </g>
+
+          <g class="node">
+            <rect x="158" y="118" width="122" height="132" rx="14" />
+            <text x="219" y="149" text-anchor="middle" class="label strong">Gateway</text>
+            <text x="219" y="169" text-anchor="middle" class="label tiny">nginx + HTTPS</text>
+            <text x="219" y="188" text-anchor="middle" class="label tiny">static assets</text>
+            <rect x="176" y="204" width="86" height="28" rx="7" class="inner-node" />
+            <text x="219" y="222" text-anchor="middle" class="label tiny strong">/api/*</text>
           </g>
 
           <g class="node node--accent">
-            <rect x="174" y="130" width="124" height="134" rx="14" />
-            <text x="236" y="160" text-anchor="middle" class="label strong">FastCGI</text>
-            <text x="236" y="180" text-anchor="middle" class="label tiny">process pool</text>
-            <rect x="192" y="199" width="88" height="44" rx="8" class="inner-node" />
-            <text x="236" y="218" text-anchor="middle" class="label tiny strong">MD5 gate</text>
-            <text x="236" y="233" text-anchor="middle" class="label tiny">instant upload</text>
+            <rect x="314" y="118" width="136" height="132" rx="14" />
+            <text x="382" y="149" text-anchor="middle" class="label strong">acs_app</text>
+            <text x="382" y="169" text-anchor="middle" class="label tiny">FastCGI :18080</text>
+            <text x="382" y="188" text-anchor="middle" class="label tiny">prefork workers</text>
+            <text x="382" y="207" text-anchor="middle" class="label tiny">router · auth · service</text>
+            <circle cx="429" cy="135" r="5" class="status-dot" />
           </g>
 
           <g class="node">
-            <rect x="350" y="78" width="150" height="92" rx="12" />
-            <text x="366" y="105" class="label strong">FastDFS</text>
-            <text x="366" y="125" class="label tiny">tracker + storage</text>
-            <text x="366" y="145" class="label tiny">dedupe ref-count</text>
-            <path d="M366 155H476" class="mini-bars" />
+            <rect x="488" y="64" width="164" height="54" rx="10" />
+            <text x="504" y="88" class="label strong">MySQL</text>
+            <text x="504" y="105" class="label tiny">users · files · refs</text>
           </g>
           <g class="node">
-            <rect x="350" y="228" width="150" height="92" rx="12" />
-            <text x="366" y="255" class="label strong">FAISS</text>
-            <text x="366" y="275" class="label tiny">image embeddings</text>
-            <text x="366" y="295" class="label tiny">semantic search</text>
-            <circle cx="472" cy="250" r="6" class="status-dot" />
+            <rect x="488" y="130" width="164" height="54" rx="10" />
+            <text x="504" y="154" class="label strong">Redis</text>
+            <text x="504" y="171" class="label tiny">token · chunks · counts</text>
+          </g>
+          <g class="node node--accent">
+            <rect x="488" y="196" width="164" height="54" rx="10" />
+            <text x="504" y="220" class="label strong">FastDFS</text>
+            <text x="504" y="237" class="label tiny">file entities · gateway</text>
+          </g>
+          <g class="node">
+            <rect x="488" y="262" width="164" height="58" rx="10" />
+            <text x="504" y="286" class="label strong">AI queue + FAISS</text>
+            <text x="504" y="303" class="label tiny">DashScope descriptions</text>
+            <text x="504" y="316" class="label tiny">text-embedding-v3</text>
           </g>
 
-          <g class="node">
-            <rect x="552" y="126" width="100" height="70" rx="12" />
-            <text x="602" y="155" text-anchor="middle" class="label strong">Files</text>
-            <text x="602" y="174" text-anchor="middle" class="label tiny">single copy</text>
-          </g>
-          <g class="node">
-            <rect x="552" y="244" width="100" height="70" rx="12" />
-            <text x="602" y="273" text-anchor="middle" class="label strong">Vector</text>
-            <text x="602" y="292" text-anchor="middle" class="label tiny">similarity index</text>
-          </g>
-
-          <path d="M132 197H174" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M298 174 C326 174 324 124 350 124" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M298 222 C326 222 324 274 350 274" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M500 124H552" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M500 274H552" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
-          <path d="M602 196V244" class="line" stroke-dasharray="4 5" marker-end={`url(#${uid}-arrow)`} />
-          <text x="612" y="224" class="label tiny">index</text>
-          <text x="236" y="345" text-anchor="middle" class="label tiny">same hash → same file · reference count reaches zero before physical delete</text>
+          <path d="M134 184H158" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <text x="146" y="174" text-anchor="middle" class="label tiny">HTTPS</text>
+          <path d="M280 184H314" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M450 152H468V91H488" class="line" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M450 176H488" class="line" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M450 204H488" class="flow pulse" marker-end={`url(#${uid}-arrow)`} />
+          <path d="M450 236 C468 236 468 288 488 288" class="line" stroke-dasharray="4 5" marker-end={`url(#${uid}-arrow)`} />
+          <text x="460" y="154" class="label tiny">write</text>
+          <text x="30" y="380" class="label tiny">same MD5 → one physical file + ref-count · delete only when count reaches zero · 4-container Compose</text>
         </>
       )
     }
@@ -373,20 +395,6 @@ const uid = `pv-${slug}`
 
   .status-dot.muted {
     fill: var(--c-border);
-  }
-
-  .loop-ring,
-  .timer-ring {
-    fill: none;
-    stroke: var(--c-border);
-    stroke-width: 1.5;
-  }
-
-  .timer-hand {
-    fill: none;
-    stroke: var(--c-signal);
-    stroke-width: 1.8;
-    stroke-linecap: round;
   }
 
   .mini-bars {
